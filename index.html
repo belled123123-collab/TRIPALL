@@ -846,7 +846,10 @@
       }
       listEl.innerHTML = currentLogs.map(l => {
         const timeStr = l.created_at ? new Date(l.created_at).toLocaleString() : '';
-        const hasPayload = l.payload && typeof l.payload === 'object' && l.payload.table;
+        const p = l.payload;
+        const hasPayload = Boolean(
+          p && typeof p === 'object' && (p.table || p.op === 'rates' || p.op === 'rename_trip')
+        );
         const rollbackBtn = hasPayload 
           ? `<button onclick="rollbackLog('${l.id}')" class="text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg hover:bg-indigo-100 transition shrink-0 font-medium">↩️ 恢復</button>` 
           : '';
@@ -873,17 +876,111 @@
       const p = logItem.payload;
       if (!confirm(`確定要還原此操作嗎？\n「${logItem.action}」`)) return;
 
-      let targetTable = p.table;
-      let recordData = { ...p.data };
-      delete recordData.id; 
+      const targetTable = p.table || '';
 
-      const { error } = await supabaseClient
-        .from(targetTable)
-        .insert([recordData]);
-
-      if (error) {
-        alert('還原失敗：' + error.message);
+      if (p.op === 'rates' && p.rates) {
+        exchangeRatesTWD = { ...exchangeRatesTWD, ...p.rates, TWD: 1 };
+        localStorage.setItem('customRatesTWD', JSON.stringify(exchangeRatesTWD));
+        renderRateInputs();
+        addLog(`已還原操作: ${logItem.action}`);
+        alert('✅ 匯率設定已成功恢復！');
         return;
+      }
+
+      if (p.op === 'rename_trip' && p.old_name && p.new_name) {
+        const fromName = p.new_name;
+        const toName = p.old_name;
+        await Promise.allSettled([
+          supabaseClient.from('trip_settings').update({ trip_tag: toName }).eq('trip_tag', fromName),
+          supabaseClient.from('trip_members').update({ trip_tag: toName }).eq('trip_tag', fromName),
+          supabaseClient.from('trip_itinerary').update({ trip_tag: toName }).eq('trip_tag', fromName),
+          supabaseClient.from('trip_expenses').update({ trip_tag: toName }).eq('trip_tag', fromName),
+          supabaseClient.from('trip_transfers').update({ trip_tag: toName }).eq('trip_tag', fromName),
+          supabaseClient.from('trip_funds').update({ trip_tag: toName }).eq('trip_tag', fromName),
+          supabaseClient.from('trip_logs').update({ trip_tag: toName }).eq('trip_tag', fromName)
+        ]);
+        tripList = tripList.map(t => t === fromName ? toName : t);
+        if (currentTrip === fromName) {
+          currentTrip = toName;
+          localStorage.setItem('currentTrip', currentTrip);
+          document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
+          document.getElementById('tripNameInput').value = currentTrip;
+          if (currentTripSettings && currentTripSettings.trip_tag === fromName) {
+            currentTripSettings = { ...currentTripSettings, trip_tag: toName };
+          }
+        }
+        initTripSelector();
+        addLog(`已還原操作: ${logItem.action}`);
+        await syncAllData();
+        alert('✅ 專案名稱已成功恢復！');
+        return;
+      }
+
+      if (p.op === 'update' && targetTable && p.data) {
+        const updateFields = { ...p.data };
+        const targetId = p.id ?? updateFields.id;
+        delete updateFields.id;
+        delete updateFields.created_at;
+
+        const { data: updatedRows, error } = await supabaseClient
+          .from(targetTable)
+          .update(updateFields)
+          .eq('id', targetId)
+          .select();
+
+        if (error) {
+          alert('還原失敗：' + error.message);
+          return;
+        }
+
+        // 若該筆資料後來已被刪除，改以重新新增方式還原
+        if (!updatedRows || updatedRows.length === 0) {
+          const { error: insErr } = await supabaseClient
+            .from(targetTable)
+            .insert([updateFields]);
+          if (insErr) {
+            alert('還原失敗：' + insErr.message);
+            return;
+          }
+        }
+      } else if (p.op === 'rename_day' && targetTable === 'trip_itinerary') {
+        const { error } = await supabaseClient
+          .from('trip_itinerary')
+          .update({ day_title: p.old_day_title })
+          .eq('day_title', p.new_day_title)
+          .eq('trip_tag', p.trip_tag || currentTrip);
+
+        if (error) {
+          alert('還原失敗：' + error.message);
+          return;
+        }
+      } else if (p.op === 'insert_many' && targetTable && Array.isArray(p.rows)) {
+        const cleanRows = p.rows.map(r => {
+          const copy = { ...r };
+          delete copy.id;
+          return copy;
+        });
+        if (cleanRows.length > 0) {
+          const { error } = await supabaseClient
+            .from(targetTable)
+            .insert(cleanRows);
+          if (error) {
+            alert('還原失敗：' + error.message);
+            return;
+          }
+        }
+      } else {
+        const recordData = { ...p.data };
+        delete recordData.id;
+
+        const { error } = await supabaseClient
+          .from(targetTable)
+          .insert([recordData]);
+
+        if (error) {
+          alert('還原失敗：' + error.message);
+          return;
+        }
       }
 
       addLog(`已還原操作: ${logItem.action}`);
@@ -1055,6 +1152,7 @@
     }
 
     function saveCustomRates() {
+      const prevRates = { ...exchangeRatesTWD };
       const currencies = ['JPY', 'KRW', 'USD', 'EUR'];
       currencies.forEach(cur => {
         const val = parseFloat(document.getElementById(`rate_${cur}`).value);
@@ -1063,7 +1161,7 @@
         }
       });
       localStorage.setItem('customRatesTWD', JSON.stringify(exchangeRatesTWD));
-      addLog('更新自訂匯率設定');
+      addLog('更新自訂匯率設定', { op: 'rates', rates: prevRates });
       alert('💾 自訂匯率已成功儲存並全面套用！');
     }
 
@@ -1191,7 +1289,7 @@
         ]);
       }
 
-      addLog(`將專案重新命名為: ${newName}`);
+      addLog(`將專案重新命名為: ${newName}`, { op: 'rename_trip', old_name: oldName, new_name: newName });
       initTripSelector();
       alert('旅行名稱已重新命名成功！');
     }
@@ -1604,13 +1702,20 @@
 
       const newDayKey = `${title} (${dateVal})`;
       closeAddDayModal();
-      addLog(oldKey ? `修改行程天數: ${oldKey} -> ${newDayKey}` : `新增行程天數: ${newDayKey}`);
 
       if (oldKey) {
+        addLog(`修改行程天數: ${oldKey} -> ${newDayKey}`, {
+          op: 'rename_day',
+          table: 'trip_itinerary',
+          old_day_title: oldKey,
+          new_day_title: newDayKey,
+          trip_tag: currentTrip
+        });
         currentItineraries.forEach(i => { if (i.day_title === oldKey) i.day_title = newDayKey; });
         renderItineraries(currentItineraries);
         supabaseClient.from('trip_itinerary').update({ day_title: newDayKey }).eq('day_title', oldKey).eq('trip_tag', currentTrip).then();
       } else {
+        addLog(`新增行程天數: ${newDayKey}`);
         const tempItem = { id: 'temp_' + Date.now(), day_title: newDayKey, time_slot: '', location: '__NEW_DAY_PLACEHOLDER__', note: '', participants: '', trip_tag: currentTrip };
         currentItineraries.push(tempItem);
         renderItineraries(currentItineraries);
@@ -1677,10 +1782,14 @@
       const participants = checkedMembers.length > 0 ? `[參與: ${checkedMembers.join(', ')}]` : '';
 
       closeAddActivityModal();
-      addLog(actId ? `修改景點: ${location}` : `新增景點: ${location} (${day_title})`);
 
       if (actId) {
         const item = currentItineraries.find(i => String(i.id) === String(actId));
+        const beforeSnapshot = item ? { ...item } : null;
+        addLog(
+          `修改景點: ${location}`,
+          beforeSnapshot ? { op: 'update', table: 'trip_itinerary', id: item.id, data: beforeSnapshot } : null
+        );
         if (item) {
           item.time_slot = timeVal;
           item.location = location;
@@ -1691,6 +1800,7 @@
         }
         supabaseClient.from('trip_itinerary').update({ time_slot: timeVal, location, map_url, note, participants }).eq('id', actId).then();
       } else {
+        addLog(`新增景點: ${location} (${day_title})`);
         const tempItem = { id: 'temp_' + Date.now(), day_title, time_slot: timeVal, location, map_url, note, participants, trip_tag: currentTrip };
         currentItineraries.push(tempItem);
         renderItineraries(currentItineraries);
@@ -1710,9 +1820,13 @@
 
     async function deleteDayGroup(dayKey) {
       if (!confirm(`確定要刪除「${dayKey}」及其底下的所有景點嗎？`)) return;
+      const removedItems = currentItineraries.filter(i => i.day_title === dayKey).map(i => ({ ...i }));
       currentItineraries = currentItineraries.filter(i => i.day_title !== dayKey);
       renderItineraries(currentItineraries);
-      addLog(`刪除行程天數群組: ${dayKey}`);
+      addLog(
+        `刪除行程天數群組: ${dayKey}`,
+        removedItems.length > 0 ? { op: 'insert_many', table: 'trip_itinerary', rows: removedItems } : null
+      );
       supabaseClient.from('trip_itinerary').delete().eq('day_title', dayKey).eq('trip_tag', currentTrip).then();
     }
 
@@ -2020,9 +2134,13 @@
       const currencyTag = currency === 'TWD' ? '' : ` (${currency} ${rawAmount.toLocaleString()})`;
       const finalItemName = `${item}${currencyTag} ${splitDetailText}`;
       closeEditExpenseModal();
-      addLog(`修改分帳紀錄: ${item}`);
 
       const exp = currentExpenses.find(e => String(e.id) === String(id));
+      const beforeSnapshot = exp ? { ...exp } : null;
+      addLog(
+        `修改分帳紀錄: ${item}`,
+        beforeSnapshot ? { op: 'update', table: 'trip_expenses', id: exp.id, data: beforeSnapshot } : null
+      );
       if (exp) {
         exp.payer = payer;
         exp.item = finalItemName;
@@ -2154,9 +2272,13 @@
         return;
       }
       closeEditTransferModal();
-      addLog(`修改提前轉帳紀錄`);
 
       const tr = currentTransfers.find(t => String(t.id) === String(id));
+      const beforeSnapshot = tr ? { ...tr } : null;
+      addLog(
+        `修改提前轉帳紀錄: ${sender} ➡️ ${receiver} (NT$ ${Math.round(amount)})`,
+        beforeSnapshot ? { op: 'update', table: 'trip_transfers', id: tr.id, data: beforeSnapshot } : null
+      );
       if (tr) {
         tr.sender = sender;
         tr.receiver = receiver;
@@ -2451,9 +2573,13 @@
       const currencyTag = currency === 'TWD' ? '' : ` (${currency} ${rawAmount.toLocaleString()})`;
       const finalItem = `${item}${currencyTag}`;
       closeEditFundModal();
-      addLog(`修改公費紀錄`);
 
       const f = currentFunds.find(item => String(item.id) === String(id));
+      const beforeSnapshot = f ? { ...f } : null;
+      addLog(
+        `修改公費紀錄: ${payer} - ${finalItem} (NT$ ${Math.round(amountInTWD)})`,
+        beforeSnapshot ? { op: 'update', table: 'trip_funds', id: f.id, data: beforeSnapshot } : null
+      );
       if (f) {
         f.type = type;
         f.payer = payer;
