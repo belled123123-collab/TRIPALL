@@ -1859,10 +1859,19 @@
         supabaseClient.from('trip_itinerary').update({ time_slot: timeVal, location, map_url, note, participants, photos }).eq('id', actId).then();
       } else {
         addLog(`新增景點: ${location} (${day_title})`);
-        const tempItem = { id: 'temp_' + Date.now(), day_title, time_slot: timeVal, location, map_url, note, participants, photos, trip_tag: currentTrip };
+        const tempId = 'temp_' + Date.now();
+        const tempItem = { id: tempId, day_title, time_slot: timeVal, location, map_url, note, participants, photos, trip_tag: currentTrip };
         currentItineraries.push(tempItem);
         renderItineraries(currentItineraries);
-        supabaseClient.from('trip_itinerary').insert([{ day_title, time_slot: timeVal, location, map_url, note, participants, photos, trip_tag: currentTrip }]).then();
+        const { data, error } = await supabaseClient
+          .from('trip_itinerary')
+          .insert([{ day_title, time_slot: timeVal, location, map_url, note, participants, photos, trip_tag: currentTrip }])
+          .select();
+        if (!error && data && data[0]) {
+          const idx = currentItineraries.findIndex(i => i.id === tempId);
+          if (idx !== -1) currentItineraries[idx] = data[0];
+          renderItineraries(currentItineraries);
+        }
       }
     }
 
@@ -1953,9 +1962,17 @@
       const orderedDays = [...upcomingDays, ...pastDays];
       const showPastDivider = upcomingDays.length > 0 && pastDays.length > 0;
 
+      const timeToMinutes = (t) => {
+        if (!t) return 9999;
+        const parts = String(t).trim().split(':');
+        return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+      };
+
       list.innerHTML = orderedDays.map(({ day, dayNumber, isPast, isToday }, renderIdx) => {
         const allItemsInDay = grouped[day];
-        const realActivities = allItemsInDay.filter(i => i.location !== '__NEW_DAY_PLACEHOLDER__');
+        const realActivities = allItemsInDay
+          .filter(i => i.location !== '__NEW_DAY_PLACEHOLDER__')
+          .sort((a, b) => timeToMinutes(a.time_slot) - timeToMinutes(b.time_slot));
         if (collapsedDays[day] === undefined) {
           collapsedDays[day] = true;
         }
@@ -2106,7 +2123,8 @@
       const currencyTag = currency === 'TWD' ? '' : ` (${currency} ${rawAmount.toLocaleString()})`;
       const finalItemName = `${item}${currencyTag} ${splitDetailText}`;
 
-      const tempItem = { id: 'temp_' + Date.now(), payer, item: finalItemName, amount: amountInTWD, shares: JSON.stringify(sharesObj), photos, trip_tag: currentTrip };
+      const tempId = 'temp_' + Date.now();
+      const tempItem = { id: tempId, payer, item: finalItemName, amount: amountInTWD, shares: JSON.stringify(sharesObj), photos, trip_tag: currentTrip };
       currentExpenses.push(tempItem);
       renderExpenses(currentExpenses);
       calculateSettlement(currentExpenses, currentTransfers, currentMembers);
@@ -2119,7 +2137,15 @@
       newExpenseDraftPhotos = [];
       renderDraftPhotos('newExpense');
 
-      supabaseClient.from('trip_expenses').insert([{ payer, item: finalItemName, amount: amountInTWD, shares: JSON.stringify(sharesObj), photos, trip_tag: currentTrip }]).then();
+      const { data, error } = await supabaseClient
+        .from('trip_expenses')
+        .insert([{ payer, item: finalItemName, amount: amountInTWD, shares: JSON.stringify(sharesObj), photos, trip_tag: currentTrip }])
+        .select();
+      if (!error && data && data[0]) {
+        const idx = currentExpenses.findIndex(e => e.id === tempId);
+        if (idx !== -1) currentExpenses[idx] = data[0];
+        renderExpenses(currentExpenses);
+      }
     }
 
     function openEditExpenseModal(id) {
@@ -2305,7 +2331,8 @@
 
       const amountInTWD = convertToTWD(rawAmount, currency);
 
-      const tempTr = { id: 'temp_' + Date.now(), sender, receiver, amount: amountInTWD, note, trip_tag: currentTrip };
+      const tempId = 'temp_' + Date.now();
+      const tempTr = { id: tempId, sender, receiver, amount: amountInTWD, note, trip_tag: currentTrip };
       currentTransfers.push(tempTr);
       renderTransfers(currentTransfers);
       calculateSettlement(currentExpenses, currentTransfers, currentMembers);
@@ -2314,7 +2341,15 @@
       document.getElementById('transferAmount').value = '';
       document.getElementById('transferNote').value = '';
 
-      supabaseClient.from('trip_transfers').insert([{ sender, receiver, amount: amountInTWD, note, trip_tag: currentTrip }]).then();
+      const { data, error } = await supabaseClient
+        .from('trip_transfers')
+        .insert([{ sender, receiver, amount: amountInTWD, note, trip_tag: currentTrip }])
+        .select();
+      if (!error && data && data[0]) {
+        const idx = currentTransfers.findIndex(t => t.id === tempId);
+        if (idx !== -1) currentTransfers[idx] = data[0];
+        renderTransfers(currentTransfers);
+      }
     }
 
     function openEditTransferModal(id) {
@@ -2579,7 +2614,8 @@
       const currencyTag = currency === 'TWD' ? '' : ` (${currency} ${rawAmount.toLocaleString()})`;
       const finalItem = `${item}${currencyTag}`;
 
-      const tempFund = { id: 'temp_' + Date.now(), type, payer, item: finalItem, amount: amountInTWD, trip_tag: currentTrip };
+      const tempId = 'temp_' + Date.now();
+      const tempFund = { id: tempId, type, payer, item: finalItem, amount: amountInTWD, trip_tag: currentTrip };
       currentFunds.push(tempFund);
       renderFunds(currentFunds);
       addLog(`新增公費紀錄: ${payer} - ${finalItem} (NT$ ${Math.round(amountInTWD)})`);
@@ -2587,7 +2623,15 @@
       document.getElementById('fundItem').value = '';
       document.getElementById('fundAmount').value = '';
 
-      supabaseClient.from('trip_funds').insert([{ type, payer, item: finalItem, amount: amountInTWD, trip_tag: currentTrip }]).then();
+      const { data, error } = await supabaseClient
+        .from('trip_funds')
+        .insert([{ type, payer, item: finalItem, amount: amountInTWD, trip_tag: currentTrip }])
+        .select();
+      if (!error && data && data[0]) {
+        const idx = currentFunds.findIndex(f => f.id === tempId);
+        if (idx !== -1) currentFunds[idx] = data[0];
+        renderFunds(currentFunds);
+      }
     }
 
     function openEditFundModal(id) {
