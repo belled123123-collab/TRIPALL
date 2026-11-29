@@ -1771,11 +1771,19 @@
       }
     }
 
-    function openAddActivityModal(dayKey, activityJsonStr = '') {
+    function openEditActivityModal(actId) {
+      const activity = currentItineraries.find(i => String(i.id) === String(actId));
+      if (!activity) return;
+      openAddActivityModal(activity.day_title || '未分日行程', activity);
+    }
+
+    function openAddActivityModal(dayKey, activityOrJson = null) {
       document.getElementById('targetDayKey').value = dayKey;
-      if (activityJsonStr) {
+      if (activityOrJson) {
         try {
-          const activity = JSON.parse(decodeURIComponent(activityJsonStr));
+          const activity = typeof activityOrJson === 'string'
+            ? JSON.parse(decodeURIComponent(activityOrJson))
+            : activityOrJson;
           document.getElementById('editingActivityId').value = activity.id;
           document.getElementById('activityTime').value = activity.time_slot || '';
           document.getElementById('activityLocation').value = activity.location || '';
@@ -1980,7 +1988,6 @@
         const count = realActivities.length;
 
         const itemsHtml = realActivities.map(item => {
-          const safeItemJson = encodeURIComponent(JSON.stringify(item));
           const safeMapUrl = normalizeSafeUrl(item.map_url || '');
           const mapIconHtml = safeMapUrl
             ? `<a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="開啟 Google Maps" aria-label="開啟 Google Maps" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition shrink-0">
@@ -2004,7 +2011,7 @@
                 ${renderCardPhotosHtml(item.photos)}
               </div>
               <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
-                <button onclick='openAddActivityModal("${escapeHtml(day)}", "${safeItemJson}")' class="text-blue-500 hover:text-blue-700 py-1 px-2 rounded text-xs border border-blue-100 bg-blue-50/50">編輯</button>
+                <button onclick="openEditActivityModal('${item.id}')" class="text-blue-500 hover:text-blue-700 py-1 px-2 rounded text-xs border border-blue-100 bg-blue-50/50">編輯</button>
                 <button onclick="deleteItinerary('${item.id}')" class="text-red-400 hover:text-red-600 py-1 px-2 rounded text-xs border border-red-100 bg-red-50/50">刪除</button>
               </div>
             </div>
@@ -2035,7 +2042,7 @@
         return `
           ${dividerHtml}
           <div class="bg-white rounded-xl border ${cardBorderClass} shadow-sm overflow-hidden">
-            <div class="${headerBgClass} p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center cursor-pointer select-none transition gap-2" onclick="toggleDayCollapse('${escapeHtml(day)}')">
+            <div data-day="${escapeHtml(day)}" class="${headerBgClass} p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center cursor-pointer select-none transition gap-2" onclick="toggleDayCollapse(this.dataset.day)">
               <div class="flex items-center gap-2 sm:gap-3">
                 <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full ${badgeClass} flex items-center justify-center font-bold text-xs shrink-0">${dayNumber}</span>
                 <div>
@@ -2044,9 +2051,9 @@
               </div>
               
               <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto justify-end">
-                <button onclick="event.stopPropagation(); openAddActivityModal('${escapeHtml(day)}');" class="text-xs bg-white border border-blue-300 text-blue-600 px-2 py-1 rounded-lg font-medium hover:bg-blue-50">＋ 景點</button>
-                <button onclick="event.stopPropagation(); openAddDayModal('${escapeHtml(day)}');" class="text-xs text-gray-500 hover:text-gray-700 px-1.5 py-1">編輯</button>
-                <button onclick="event.stopPropagation(); deleteDayGroup('${escapeHtml(day)}');" class="text-xs text-red-400 hover:text-red-600 px-1.5 py-1">刪除</button>
+                <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); openAddActivityModal(this.dataset.day);" class="text-xs bg-white border border-blue-300 text-blue-600 px-2 py-1 rounded-lg font-medium hover:bg-blue-50">＋ 景點</button>
+                <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); openAddDayModal(this.dataset.day);" class="text-xs text-gray-500 hover:text-gray-700 px-1.5 py-1">編輯</button>
+                <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); deleteDayGroup(this.dataset.day);" class="text-xs text-red-400 hover:text-red-600 px-1.5 py-1">刪除</button>
                 <span class="text-gray-400 transform transition-transform duration-200 text-xs ${isCollapsed ? '' : 'rotate-180'}">▼</span>
               </div>
             </div>
