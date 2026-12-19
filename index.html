@@ -1922,13 +1922,42 @@
       renderItineraries(currentItineraries);
     }
 
+    let itineraryFetchSeq = 0;
+
     async function fetchItineraries() {
       if (!supabaseClient) return;
-      const { data, error } = await supabaseClient.from('trip_itinerary').select('*').eq('trip_tag', currentTrip).order('day_title', { ascending: true }).order('time_slot', { ascending: true });
-      if (!error) {
+      const targetTrip = currentTrip;
+      const seq = ++itineraryFetchSeq;
+      const { data, error } = await supabaseClient
+        .from('trip_itinerary')
+        .select('*')
+        .eq('trip_tag', targetTrip)
+        .order('day_title', { ascending: true })
+        .order('time_slot', { ascending: true })
+        .order('id', { ascending: true });
+      if (!error && seq === itineraryFetchSeq && targetTrip === currentTrip) {
         currentItineraries = data || [];
         renderItineraries(currentItineraries);
       }
+    }
+
+    function parseChineseDayIndex(str) {
+      if (!str) return Number.MAX_SAFE_INTEGER;
+      const arabMatch = str.match(/(?:Day\s*|第\s*)(\d+)/i);
+      if (arabMatch) return parseInt(arabMatch[1], 10);
+
+      const cnMatch = str.match(/第([零一二兩三四五六七八九十百]+)天/);
+      if (!cnMatch) return Number.MAX_SAFE_INTEGER;
+      const cn = cnMatch[1];
+      const map = { 零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+      if (cn === '十') return 10;
+      if (cn.includes('十')) {
+        const [tensPart, onesPart] = cn.split('十');
+        const tens = tensPart ? (map[tensPart] || 1) : 1;
+        const ones = onesPart ? (map[onesPart] || 0) : 0;
+        return tens * 10 + ones;
+      }
+      return map[cn] ?? Number.MAX_SAFE_INTEGER;
     }
 
     function renderItineraries(items) {
@@ -1946,18 +1975,42 @@
       });
 
       const extractDateStr = (str) => {
-        const match = str.match(/(\d{4}-\d{2}-\d{2})/);
-        return match ? match[1] : null;
+        const match = str.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (!match) return null;
+        return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+      };
+
+      const getGroupMinId = (dayKey) => {
+        const rows = grouped[dayKey] || [];
+        let min = Number.MAX_SAFE_INTEGER;
+        rows.forEach(r => {
+          const n = Number(r.id);
+          if (!Number.isNaN(n) && n < min) min = n;
+        });
+        return min;
       };
 
       const now = new Date();
       const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-      // 先依原始日期排序以保留正確的 Day 編號（Day 1、Day 2...）
+      // 先依日期（同日期或無日期時再依「第X天」數字與最早建立 ID）進行絕對穩定排序
       const chronologicalDays = Object.keys(grouped).sort((a, b) => {
-        const dateA = extractDateStr(a) || '';
-        const dateB = extractDateStr(b) || '';
-        return dateA.localeCompare(dateB);
+        const dateA = extractDateStr(a);
+        const dateB = extractDateStr(b);
+        if (dateA && dateB && dateA !== dateB) {
+          return dateA < dateB ? -1 : 1;
+        }
+        if (dateA && !dateB) return -1;
+        if (!dateA && dateB) return 1;
+
+        const numA = parseChineseDayIndex(a);
+        const numB = parseChineseDayIndex(b);
+        if (numA !== numB) return numA - numB;
+
+        const idDiff = getGroupMinId(a) - getGroupMinId(b);
+        if (idDiff !== 0) return idDiff;
+
+        return a < b ? -1 : (a > b ? 1 : 0);
       }).map((day, idx) => {
         const dateStr = extractDateStr(day);
         const isPast = Boolean(dateStr && dateStr < todayStr);
@@ -1976,11 +2029,20 @@
         return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
       };
 
+      const getNumericId = (row) => {
+        const n = Number(row && row.id);
+        return Number.isNaN(n) ? Number.MAX_SAFE_INTEGER : n;
+      };
+
       list.innerHTML = orderedDays.map(({ day, dayNumber, isPast, isToday }, renderIdx) => {
         const allItemsInDay = grouped[day];
         const realActivities = allItemsInDay
           .filter(i => i.location !== '__NEW_DAY_PLACEHOLDER__')
-          .sort((a, b) => timeToMinutes(a.time_slot) - timeToMinutes(b.time_slot));
+          .sort((a, b) => {
+            const diff = timeToMinutes(a.time_slot) - timeToMinutes(b.time_slot);
+            if (diff !== 0) return diff;
+            return getNumericId(a) - getNumericId(b);
+          });
         if (collapsedDays[day] === undefined) {
           collapsedDays[day] = true;
         }
