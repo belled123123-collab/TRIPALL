@@ -55,22 +55,57 @@
 
     <div id="authErrorBanner" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3 text-left"></div>
 
-    <button
-      id="lineLoginBtn"
-      type="button"
-      onclick="loginWithLine()"
-      class="w-full py-3.5 px-5 rounded-xl font-bold text-white text-sm sm:text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5 active:scale-[0.99]"
-      style="background-color: #06C755;"
-      onmouseover="this.style.backgroundColor='#05b34c'"
-      onmouseout="this.style.backgroundColor='#06C755'"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 shrink-0" aria-hidden="true">
-        <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
-      </svg>
-      <span>使用 LINE 帳號登入</span>
-    </button>
+    <div class="space-y-3">
+      <button
+        id="lineLoginBtn"
+        type="button"
+        onclick="loginWithLine()"
+        class="w-full py-3.5 px-5 rounded-xl font-bold text-white text-sm sm:text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5 active:scale-[0.99]"
+        style="background-color: #06C755;"
+        onmouseover="this.style.backgroundColor='#05b34c'"
+        onmouseout="this.style.backgroundColor='#06C755'"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 shrink-0" aria-hidden="true">
+          <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+        </svg>
+        <span id="lineLoginBtnText">使用 LINE 帳號登入</span>
+      </button>
+
+      <!-- 僅在手機主畫面 PWA 模式顯示：免打密碼透過 LINE App 一鍵授權並自動同步回 PWA -->
+      <div id="pwaBridgeLoginSection" class="hidden space-y-2.5 pt-1">
+        <a
+          id="iosPwaBridgeLink"
+          href="#"
+          target="_blank"
+          rel="noopener"
+          onclick="startPwaHandoffWaiting()"
+          class="w-full py-2.5 px-4 rounded-xl font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+        >
+          <span>📱</span>
+          <span>免打密碼：用 LINE App 一鍵授權（完成後切回此 App）</span>
+        </a>
+
+        <div id="pwaWaitingBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-2">
+          <div class="font-bold">⏳ 等待 LINE App 授權完成中...</div>
+          <p class="text-[11px] text-amber-700 leading-relaxed">在 LINE 按下「許可」並看到完成畫面後，請直接切回主畫面的這個 App，就會自動完成登入！</p>
+          <button type="button" onclick="tryConsumePwaHandoff(true)" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-1.5 rounded-lg font-bold text-xs transition">🔄 我已完成授權，點此立即同步</button>
+        </div>
+      </div>
+    </div>
 
     <p class="text-[11px] text-gray-400">登入僅用於識別旅伴身分與保護私人旅遊帳務資料</p>
+  </div>
+
+  <!-- 畫面 B2：外部瀏覽器完成 LINE 授權後提示切回主畫面 PWA -->
+  <div id="pwaHandoffSuccessScreen" class="hidden max-w-md mx-auto mt-12 bg-white shadow-2xl rounded-2xl p-6 sm:p-8 text-center space-y-5 border border-emerald-200">
+    <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-3xl">✅</div>
+    <div class="space-y-2">
+      <h2 class="text-xl font-extrabold text-emerald-900">LINE 登入授權成功！</h2>
+      <p class="text-sm text-gray-600 leading-relaxed">已將登入狀態安全同步至您的主畫面 App。<br><span class="font-bold text-gray-900">請直接切回手機主畫面的「✈️ 旅遊分帳」App</span>，畫面將自動登入！（現在可關閉此瀏覽器分頁）</p>
+    </div>
+    <div class="pt-2 border-t">
+      <button type="button" onclick="continueInBrowserAfterHandoff()" class="text-xs text-gray-400 hover:text-blue-600 underline">或留在此瀏覽器繼續使用</button>
+    </div>
   </div>
 
   <!-- 畫面 C：登入後輸入「旅遊名稱 + 密碼」解鎖大廳 -->
@@ -950,10 +985,170 @@
       });
     }
 
+    function isStandalonePwa() {
+      return Boolean(
+        (window.navigator && window.navigator.standalone === true) ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      );
+    }
+
+    function getBaseAppUrl() {
+      return window.location.origin + window.location.pathname.replace(/index\.html$/i, '');
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hexToBytes(hex) {
+      const clean = String(hex || '').trim();
+      const out = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < out.length; i++) {
+        out[i] = parseInt(clean.substr(i * 2, 2), 16);
+      }
+      return out;
+    }
+
+    function randomHex(byteLen) {
+      const arr = new Uint8Array(byteLen);
+      window.crypto.getRandomValues(arr);
+      return bytesToHex(arr);
+    }
+
+    async function encryptHandoffTokens(tokensObj, hexKey) {
+      const keyBytes = hexToBytes(hexKey);
+      const iv = new Uint8Array(12);
+      window.crypto.getRandomValues(iv);
+      const cryptoKey = await window.crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt']);
+      const plainBytes = new TextEncoder().encode(JSON.stringify(tokensObj));
+      const cipherBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, plainBytes);
+      return bytesToHex(iv) + '.' + bytesToHex(new Uint8Array(cipherBuf));
+    }
+
+    async function decryptHandoffTokens(cipherStr, hexKey) {
+      const parts = String(cipherStr || '').split('.');
+      if (parts.length !== 2) return null;
+      const iv = hexToBytes(parts[0]);
+      const cipherBytes = hexToBytes(parts[1]);
+      const keyBytes = hexToBytes(hexKey);
+      const cryptoKey = await window.crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
+      const plainBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, cryptoKey, cipherBytes);
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    }
+
+    let pwaHandoffPollTimer = null;
+    let isConsumingHandoff = false;
+
+    function prepareIosPwaGateUI() {
+      if (!isStandalonePwa()) return;
+      const btnText = document.getElementById('lineLoginBtnText');
+      if (btnText) btnText.textContent = '在 App 內登入 LINE（不跳轉瀏覽器）';
+
+      const bridgeSec = document.getElementById('pwaBridgeLoginSection');
+      if (bridgeSec) bridgeSec.classList.remove('hidden');
+
+      let pending = null;
+      try {
+        pending = JSON.parse(localStorage.getItem('pwa_pending_handoff') || 'null');
+      } catch (e) { pending = null; }
+
+      if (!pending || !pending.hid || !pending.k || pending.exp < Date.now()) {
+        pending = {
+          hid: randomHex(16),
+          k: randomHex(32),
+          exp: Date.now() + 5 * 60 * 1000
+        };
+        localStorage.setItem('pwa_pending_handoff', JSON.stringify(pending));
+      }
+
+      const cbUrl = `${getBaseAppUrl()}?pwa_cb=${pending.hid}&pk=${pending.k}`;
+      const authUrl = `${SUPABASE_URL}/auth/v1/authorize?provider=${encodeURIComponent('custom:line')}&redirect_to=${encodeURIComponent(cbUrl)}&id_token_key_type=JWK`;
+      const link = document.getElementById('iosPwaBridgeLink');
+      if (link) link.href = authUrl;
+    }
+
+    function startPwaHandoffWaiting() {
+      const box = document.getElementById('pwaWaitingBox');
+      if (box) box.classList.remove('hidden');
+      if (pwaHandoffPollTimer) clearInterval(pwaHandoffPollTimer);
+      pwaHandoffPollTimer = setInterval(() => {
+        if (currentSession) {
+          clearInterval(pwaHandoffPollTimer);
+          pwaHandoffPollTimer = null;
+          return;
+        }
+        tryConsumePwaHandoff(false);
+      }, 2000);
+    }
+
+    async function tryConsumePwaHandoff(showNotReadyAlert = false) {
+      if (!supabaseClient || currentSession || isConsumingHandoff) return false;
+      let pending = null;
+      try {
+        pending = JSON.parse(localStorage.getItem('pwa_pending_handoff') || 'null');
+      } catch (e) { pending = null; }
+
+      if (!pending || !pending.hid || !pending.k) return false;
+      if (pending.exp < Date.now()) {
+        localStorage.removeItem('pwa_pending_handoff');
+        prepareIosPwaGateUI();
+        if (showNotReadyAlert) alert('授權等待已逾時，請重新點擊按鈕進行授權。');
+        return false;
+      }
+
+      isConsumingHandoff = true;
+      try {
+        const { data: encryptedPayload, error } = await supabaseClient.rpc('consume_pwa_auth_handoff', {
+          p_hid: pending.hid
+        });
+
+        if (error || !encryptedPayload) {
+          if (showNotReadyAlert) {
+            alert('尚未收到授權完成紀錄，請確認已在 LINE 按下「許可」並看到綠勾勾畫面！');
+          }
+          return false;
+        }
+
+        const tokens = await decryptHandoffTokens(encryptedPayload, pending.k);
+        if (!tokens || !tokens.access_token || !tokens.refresh_token) {
+          return false;
+        }
+
+        localStorage.removeItem('pwa_pending_handoff');
+        if (pwaHandoffPollTimer) {
+          clearInterval(pwaHandoffPollTimer);
+          pwaHandoffPollTimer = null;
+        }
+
+        const { data: sessionData, error: setErr } = await supabaseClient.auth.setSession({
+          access_token: tokens.access_token,
+          refresh_token: tokens.refresh_token
+        });
+
+        if (!setErr && sessionData && sessionData.session) {
+          authBootHandled = true;
+          await handleAuthenticatedSession(sessionData.session);
+          return true;
+        }
+      } catch (e) {
+        console.error('同步 PWA 登入狀態失敗', e);
+      } finally {
+        isConsumingHandoff = false;
+      }
+      return false;
+    }
+
+    function continueInBrowserAfterHandoff() {
+      if (currentSession) {
+        proceedAfterAuthenticated(currentSession);
+      }
+    }
+
     function setScreenState(screen) {
       const screens = {
         loading: document.getElementById('authLoadingScreen'),
         gate: document.getElementById('authGateScreen'),
+        handoffDone: document.getElementById('pwaHandoffSuccessScreen'),
         lobby: document.getElementById('tripLobbyScreen'),
         app: document.getElementById('mainAppContainer')
       };
@@ -962,20 +1157,29 @@
         if (key === screen) el.classList.remove('hidden');
         else el.classList.add('hidden');
       });
+      if (screen === 'gate') {
+        prepareIosPwaGateUI();
+      }
     }
 
     async function loginWithLine() {
       if (!supabaseClient) return;
       const btn = document.getElementById('lineLoginBtn');
       if (btn) btn.disabled = true;
-      const redirectUrl = window.location.origin + window.location.pathname;
+      const redirectUrl = getBaseAppUrl();
+      const extraQueryParams = { id_token_key_type: 'JWK' };
+
+      // 在 iOS / 手機主畫面 PWA 模式下停用跳轉 LINE App，避免被踢出到 Google Chrome / Safari
+      if (isStandalonePwa()) {
+        extraQueryParams.disable_auto_login = 'true';
+        extraQueryParams.disable_ios_auto_login = 'true';
+      }
+
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'custom:line',
         options: {
           redirectTo: redirectUrl,
-          queryParams: {
-            id_token_key_type: 'JWK'
-          }
+          queryParams: extraQueryParams
         }
       });
       if (error) {
@@ -1397,11 +1601,23 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
+        if (!currentSession && isStandalonePwa()) {
+          tryConsumePwaHandoff(false);
+        }
         handleAppResume();
       }
     });
 
+    window.addEventListener('focus', () => {
+      if (!currentSession && isStandalonePwa()) {
+        tryConsumePwaHandoff(false);
+      }
+    });
+
     window.addEventListener('pageshow', (event) => {
+      if (!currentSession && isStandalonePwa()) {
+        tryConsumePwaHandoff(false);
+      }
       if (event.persisted) {
         handleAppResume();
       }
@@ -1409,8 +1625,7 @@
 
     let authBootHandled = false;
 
-    async function handleAuthenticatedSession(session) {
-      currentSession = session;
+    async function proceedAfterAuthenticated(session) {
       updateUserProfileUI();
       loadExchangeRates();
 
@@ -1428,14 +1643,54 @@
       }
     }
 
+    async function handleAuthenticatedSession(session) {
+      currentSession = session;
+
+      // 若此瀏覽器分頁是幫主畫面 PWA 代為完成 LINE App 授權，加密回傳 Token 並提示切回 PWA
+      let pwaCb = null;
+      try {
+        pwaCb = JSON.parse(sessionStorage.getItem('pwa_cb_pending') || 'null');
+      } catch (e) { pwaCb = null; }
+
+      if (pwaCb && pwaCb.hid && pwaCb.pk && session.access_token && session.refresh_token) {
+        sessionStorage.removeItem('pwa_cb_pending');
+        try {
+          const encrypted = await encryptHandoffTokens(
+            { access_token: session.access_token, refresh_token: session.refresh_token },
+            pwaCb.pk
+          );
+          await supabaseClient.rpc('store_pwa_auth_handoff', {
+            p_hid: pwaCb.hid,
+            p_encrypted_payload: encrypted
+          });
+          setScreenState('handoffDone');
+          return;
+        } catch (e) {
+          console.error('寫入 PWA 授權交接失敗', e);
+        }
+      }
+
+      await proceedAfterAuthenticated(session);
+    }
+
     async function initApp() {
       if (!supabaseClient) {
         setScreenState('gate');
         return;
       }
 
-      // 檢查網址是否帶有 OAuth 錯誤訊息
       const params = new URLSearchParams(window.location.search);
+
+      // 偵測是否為 iOS PWA 外部瀏覽器授權回呼 (?pwa_cb=...&pk=...)
+      const pwaCbHid = params.get('pwa_cb');
+      const pwaCbPk = params.get('pk');
+      if (pwaCbHid && pwaCbPk) {
+        sessionStorage.setItem('pwa_cb_pending', JSON.stringify({ hid: pwaCbHid, pk: pwaCbPk }));
+        // 保留 hash (#access_token=...) 供 Supabase SDK 解析，僅清除 query string 中的金鑰參數
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+      }
+
+      // 檢查網址是否帶有 OAuth 錯誤訊息
       const errDesc = params.get('error_description') || params.get('error');
       if (errDesc) {
         const errBanner = document.getElementById('authErrorBanner');
@@ -1467,6 +1722,10 @@
           await handleAuthenticatedSession(session);
         }
       } else {
+        if (isStandalonePwa()) {
+          const consumed = await tryConsumePwaHandoff(false);
+          if (consumed) return;
+        }
         const hasAuthCallbackParams = window.location.hash.includes('access_token') || params.has('code');
         if (!hasAuthCallbackParams) {
           setScreenState('gate');
