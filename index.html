@@ -108,51 +108,53 @@
     </div>
   </div>
 
-  <!-- 畫面 C：登入後輸入「旅遊名稱 + 密碼」解鎖大廳 -->
-  <div id="tripLobbyScreen" class="hidden max-w-lg mx-auto mt-6 sm:mt-10 bg-white shadow-2xl rounded-2xl p-5 sm:p-8 space-y-6 border border-gray-100">
-    <div class="flex items-center justify-between border-b pb-4 gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <img id="lobbyUserAvatar" src="" alt="頭像" class="hidden w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0">
-        <div class="min-w-0">
-          <div class="text-[11px] text-gray-400 font-bold">已透過 LINE 登入</div>
-          <div id="lobbyUserName" class="text-sm font-bold text-gray-800 truncate">LINE 使用者</div>
+  <!-- 彈出視窗：輸入「旅遊名稱 + 密碼」加入或切換專案（點擊「🔑 加入其他專案」或首次登入無專案時彈出） -->
+  <div id="tripLobbyScreen" onclick="onTripLobbyBackdropClick(event)" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div onclick="event.stopPropagation()" class="bg-white shadow-2xl rounded-2xl max-w-lg w-full p-5 sm:p-7 space-y-5 border border-gray-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3.5 gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="lobbyUserAvatar" src="" alt="頭像" class="hidden w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0">
+          <div class="min-w-0">
+            <div class="text-[11px] text-gray-400 font-bold">已透過 LINE 登入</div>
+            <div id="lobbyUserName" class="text-sm font-bold text-gray-800 truncate">LINE 使用者</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="lobbySignOutBtn" onclick="signOutLine()" class="hidden text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition">登出</button>
+          <button id="closeTripLobbyModalBtn" type="button" onclick="closeTripLobbyModal()" aria-label="關閉視窗" class="text-gray-400 hover:text-gray-600 font-bold text-2xl leading-none px-2 py-0.5 rounded-lg hover:bg-gray-100 transition">&times;</button>
         </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="backToActiveTripBtn" onclick="backToActiveTripFromLobby()" class="hidden text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg font-medium transition">← 返回專案</button>
-        <button onclick="signOutLine()" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition">登出</button>
-      </div>
-    </div>
 
-    <!-- 輸入旅遊名稱與密碼 -->
-    <div class="bg-blue-50/60 border border-blue-100 rounded-xl p-4 sm:p-5 space-y-3">
-      <div>
-        <h2 class="font-bold text-blue-900 text-base">🔑 輸入旅遊名稱與密碼</h2>
-        <p class="text-xs text-blue-600 mt-0.5">輸入正確的專案名稱與進入密碼即可查看並同步分帳。</p>
-      </div>
-      <div class="space-y-2.5">
+      <!-- 輸入旅遊名稱與密碼 -->
+      <div class="bg-blue-50/60 border border-blue-100 rounded-xl p-4 sm:p-5 space-y-3">
         <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">旅遊專案名稱：</label>
-          <input type="text" id="joinTripNameInput" placeholder="請輸入完整旅遊名稱" onkeydown="if(event.key==='Enter') joinTripByPassword()" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+          <h2 class="font-bold text-blue-900 text-base">🔑 輸入旅遊名稱與密碼</h2>
+          <p class="text-xs text-blue-600 mt-0.5">輸入正確的專案名稱與進入密碼即可查看並同步分帳。</p>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">專案進入密碼：</label>
-          <input type="password" id="joinTripPwdInput" placeholder="請輸入專案密碼" onkeydown="if(event.key==='Enter') joinTripByPassword()" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">旅遊專案名稱：</label>
+            <input type="text" id="joinTripNameInput" placeholder="請輸入完整旅遊名稱" onkeydown="if(event.key==='Enter') joinTripByPassword()" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">專案進入密碼：</label>
+            <input type="password" id="joinTripPwdInput" placeholder="請輸入專案密碼" onkeydown="if(event.key==='Enter') joinTripByPassword()" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+          </div>
+          <button id="joinTripSubmitBtn" onclick="joinTripByPassword()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-bold text-sm shadow-xs transition">🔓 驗證並進入旅遊專案</button>
         </div>
-        <button id="joinTripSubmitBtn" onclick="joinTripByPassword()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-bold text-sm shadow-xs transition">🔓 驗證並進入旅遊專案</button>
       </div>
-    </div>
 
-    <!-- 已解鎖過的專案快速進入 -->
-    <div id="unlockedTripsContainer" class="hidden space-y-2">
-      <h3 class="text-xs font-bold text-gray-500 uppercase">📂 我已解鎖的旅遊專案（點擊直接進入）</h3>
-      <div id="unlockedTripsList" class="space-y-2"></div>
-    </div>
+      <!-- 已解鎖過的專案快速進入 -->
+      <div id="unlockedTripsContainer" class="hidden space-y-2">
+        <h3 class="text-xs font-bold text-gray-500 uppercase">📂 我已解鎖的旅遊專案（點擊直接進入）</h3>
+        <div id="unlockedTripsList" class="space-y-2"></div>
+      </div>
 
-    <!-- 建立全新旅遊專案 -->
-    <div class="border-t pt-4 flex items-center justify-between gap-2">
-      <span class="text-xs text-gray-500">要發起一場新的旅行嗎？</span>
-      <button onclick="openNewTripModal()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-lg font-bold transition">＋ 建立新的旅遊專案</button>
+      <!-- 建立全新旅遊專案 -->
+      <div class="border-t pt-4 flex items-center justify-between gap-2">
+        <span class="text-xs text-gray-500">要發起一場新的旅行嗎？</span>
+        <button onclick="openNewTripModal()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-lg font-bold transition">＋ 建立新的旅遊專案</button>
+      </div>
     </div>
   </div>
 
@@ -1218,7 +1220,6 @@
         loading: document.getElementById('authLoadingScreen'),
         gate: document.getElementById('authGateScreen'),
         handoffDone: document.getElementById('pwaHandoffSuccessScreen'),
-        lobby: document.getElementById('tripLobbyScreen'),
         app: document.getElementById('mainAppContainer')
       };
       Object.entries(screens).forEach(([key, el]) => {
@@ -1226,6 +1227,11 @@
         if (key === screen) el.classList.remove('hidden');
         else el.classList.add('hidden');
       });
+      const lobbyModal = document.getElementById('tripLobbyScreen');
+      if (lobbyModal) {
+        if (screen === 'lobby') lobbyModal.classList.remove('hidden');
+        else lobbyModal.classList.add('hidden');
+      }
       if (screen === 'gate') {
         prepareIosPwaGateUI();
       }
@@ -1272,22 +1278,56 @@
       setScreenState('gate');
     }
 
+    function hasActiveUnlockedTrip() {
+      return Boolean(currentTrip && tripList.includes(currentTrip));
+    }
+
+    function syncTripLobbyModeUI() {
+      const hasActive = hasActiveUnlockedTrip();
+      const closeBtn = document.getElementById('closeTripLobbyModalBtn');
+      const signOutBtn = document.getElementById('lobbySignOutBtn');
+      if (closeBtn) {
+        if (hasActive) closeBtn.classList.remove('hidden');
+        else closeBtn.classList.add('hidden');
+      }
+      if (signOutBtn) {
+        if (hasActive) signOutBtn.classList.add('hidden');
+        else signOutBtn.classList.remove('hidden');
+      }
+      // 有正在檢視的專案時，保留背景主畫面並以彈出視窗疊加；尚無任何已解鎖專案時則隱藏背景空白主畫面
+      if (hasActive) {
+        ['authLoadingScreen', 'authGateScreen', 'pwaHandoffSuccessScreen'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        const appEl = document.getElementById('mainAppContainer');
+        if (appEl) appEl.classList.remove('hidden');
+      } else {
+        ['authLoadingScreen', 'authGateScreen', 'pwaHandoffSuccessScreen', 'mainAppContainer'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+      }
+    }
+
     function openTripLobby() {
       updateUserProfileUI();
       renderUnlockedTripsInLobby();
-      const backBtn = document.getElementById('backToActiveTripBtn');
-      if (backBtn) {
-        if (currentTrip && tripList.includes(currentTrip)) backBtn.classList.remove('hidden');
-        else backBtn.classList.add('hidden');
-      }
+      syncTripLobbyModeUI();
       document.getElementById('joinTripNameInput').value = '';
       document.getElementById('joinTripPwdInput').value = '';
-      setScreenState('lobby');
+      document.getElementById('tripLobbyScreen').classList.remove('hidden');
     }
 
-    function backToActiveTripFromLobby() {
-      if (currentTrip && tripList.includes(currentTrip)) {
-        setScreenState('app');
+    function closeTripLobbyModal() {
+      if (!hasActiveUnlockedTrip()) return;
+      const lobbyModal = document.getElementById('tripLobbyScreen');
+      if (lobbyModal) lobbyModal.classList.add('hidden');
+    }
+
+    function onTripLobbyBackdropClick(event) {
+      if (event && event.target && event.target.id === 'tripLobbyScreen') {
+        closeTripLobbyModal();
       }
     }
 
@@ -1301,25 +1341,35 @@
         return;
       }
       wrap.classList.remove('hidden');
-      list.innerHTML = tripList.map(tag => `
-        <div class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 gap-2">
-          <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-left font-bold text-sm text-blue-700 hover:underline truncate flex-1">
-            ✈️ ${escapeHtml(tag)}
-          </button>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg font-medium transition">進入</button>
-            <button data-trip="${escapeHtml(tag)}" onclick="forgetUnlockedTrip(this.dataset.trip)" title="從我的已解鎖清單移除（不會刪除雲端專案資料）" class="text-xs text-gray-400 hover:text-red-500 px-1.5 py-1 transition">移除記憶</button>
+      list.innerHTML = tripList.map(tag => {
+        const isCurrent = (tag === currentTrip);
+        const currentBadge = isCurrent
+          ? `<span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold ml-1.5 shrink-0">目前專案</span>`
+          : '';
+        return `
+          <div class="flex items-center justify-between ${isCurrent ? 'bg-blue-50/60 border-blue-200' : 'bg-gray-50 border-gray-200'} border rounded-xl px-3.5 py-2.5 gap-2">
+            <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-left font-bold text-sm text-blue-700 hover:underline truncate flex-1 flex items-center min-w-0">
+              <span class="truncate">✈️ ${escapeHtml(tag)}</span>${currentBadge}
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg font-medium transition">${isCurrent ? '返回' : '進入'}</button>
+              <button data-trip="${escapeHtml(tag)}" onclick="forgetUnlockedTrip(this.dataset.trip)" title="從我的已解鎖清單移除（不會刪除雲端專案資料）" class="text-xs text-gray-400 hover:text-red-500 px-1.5 py-1 transition">移除記憶</button>
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function enterUnlockedTrip(tripName) {
       if (!tripName) return;
+      const appEl = document.getElementById('mainAppContainer');
+      const alreadyViewingSame = (tripName === currentTrip && appEl && !appEl.classList.contains('hidden'));
       setScreenState('app');
       initTripSelector();
-      switchTrip(tripName);
-      setupRealtimeSubscription();
+      if (!alreadyViewingSame) {
+        switchTrip(tripName);
+        setupRealtimeSubscription();
+      }
     }
 
     async function forgetUnlockedTrip(tripName) {
@@ -1331,14 +1381,20 @@
         .eq('user_id', currentSession.user.id)
         .eq('trip_tag', tripName);
 
+      const wasCurrent = (currentTrip === tripName);
       tripList = tripList.filter(t => t !== tripName);
-      if (currentTrip === tripName) {
+      if (wasCurrent) {
         currentTrip = tripList[0] || '';
         localStorage.setItem('currentTrip', currentTrip);
+        if (currentTrip) {
+          initTripSelector();
+          switchTrip(currentTrip);
+        }
+      } else {
+        initTripSelector();
       }
       renderUnlockedTripsInLobby();
-      const backBtn = document.getElementById('backToActiveTripBtn');
-      if (backBtn && !currentTrip) backBtn.classList.add('hidden');
+      syncTripLobbyModeUI();
     }
 
     async function joinTripByPassword() {
@@ -1944,7 +2000,15 @@
       fetchLogs();
     }
 
+    let reopenLobbyAfterNewTripCancel = false;
+
     function openNewTripModal() {
+      const lobbyModal = document.getElementById('tripLobbyScreen');
+      const wasLobbyVisible = Boolean(lobbyModal && !lobbyModal.classList.contains('hidden'));
+      reopenLobbyAfterNewTripCancel = wasLobbyVisible && !hasActiveUnlockedTrip();
+      if (wasLobbyVisible) {
+        lobbyModal.classList.add('hidden');
+      }
       document.getElementById('newTripNameInput').value = '';
       document.getElementById('newTripAccessPwdInput').value = '';
       document.getElementById('newTripLogsPwdInput').value = '';
@@ -1954,6 +2018,11 @@
 
     function closeNewTripModal() {
       document.getElementById('newTripModal').classList.add('hidden');
+      if (reopenLobbyAfterNewTripCancel && !hasActiveUnlockedTrip()) {
+        reopenLobbyAfterNewTripCancel = false;
+        openTripLobby();
+      }
+      reopenLobbyAfterNewTripCancel = false;
     }
 
     async function createNewTrip() {
@@ -4106,7 +4175,10 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closePhotoLightbox();
+      if (e.key === 'Escape') {
+        closePhotoLightbox();
+        closeTripLobbyModal();
+      }
     });
 
     function compressImageFile(file, maxDim = 1600, quality = 0.82) {
