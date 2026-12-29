@@ -214,6 +214,9 @@
         <div class="flex flex-wrap gap-2 w-full md:w-auto">
           <button onclick="toggleAllItinerary(true)" class="flex-1 md:flex-none text-xs bg-white border border-blue-300 text-blue-700 px-3 py-2 rounded-lg font-medium hover:bg-blue-50 transition">全部展開</button>
           <button onclick="toggleAllItinerary(false)" class="flex-1 md:flex-none text-xs bg-white border border-blue-300 text-blue-700 px-3 py-2 rounded-lg font-medium hover:bg-blue-50 transition">全部收合</button>
+          <button onclick="openStayModal()" class="flex-1 md:flex-none bg-amber-500 text-white text-xs px-3.5 py-2 rounded-lg font-medium hover:bg-amber-600 transition flex items-center justify-center gap-1 shadow-xs">
+            <span>🏨</span> 新增住宿
+          </button>
           <button onclick="openAddDayModal()" class="w-full md:w-auto bg-blue-600 text-white text-xs px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition flex items-center justify-center gap-1">
             <span>➕</span> 新增行程天數
           </button>
@@ -294,6 +297,67 @@
           <div class="flex justify-end gap-2 pt-2">
             <button onclick="closeAddActivityModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
             <button onclick="saveActivity()" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-blue-700">儲存景點</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal 3：新增或編輯住宿區間 -->
+      <div id="addStayModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b pb-3">
+            <h3 id="stayModalTitle" class="font-bold text-amber-900 text-base">🏨 新增住宿區間</h3>
+            <button onclick="closeStayModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+          </div>
+          <input type="hidden" id="editingStayId">
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">入住日期 (Check-in)：</label>
+                <input type="date" id="stayCheckInInput" onchange="onStayDateChange('in')" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">退房日期 (Check-out)：</label>
+                <input type="date" id="stayCheckOutInput" onchange="onStayDateChange('out')" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+              </div>
+            </div>
+            <div id="stayNightsPreview" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 font-medium">
+              💡 選擇入住與退房日期後，系統會自動顯示在「入住日 ～ 退房前一晚」每一天的最下方
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">住宿名稱：</label>
+                <input type="text" id="stayNameInput" placeholder="例: 富士山 AIRBNB 或 新宿東急飯店" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">📍 Google Maps 網址 (選填)：</label>
+                <input type="url" id="stayMapUrlInput" placeholder="貼上 Google Maps 分享網址" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+              </div>
+            </div>
+            <div class="bg-amber-50/60 p-3 rounded-lg border border-amber-200 space-y-1.5">
+              <label class="block text-xs font-bold text-amber-900">🛏️ 入住成員：</label>
+              <div id="stayMembersCheckboxes" class="flex flex-wrap gap-2 text-sm pt-1">
+                <span class="text-gray-400 text-xs">請先至成員管理新增旅伴</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">備忘錄 / 訂房連結 / 入住資訊 (選填，支援網址直接點擊)：</label>
+              <textarea id="stayNoteInput" placeholder="例: Airbnb 網址、大門密碼、Check-in 時間或訂房代號" class="w-full p-2.5 border rounded-lg bg-white text-sm h-20"></textarea>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-gray-700">📷 住宿 / 訂房憑證照片 (選填，自動壓縮)：</label>
+                <label class="cursor-pointer bg-white border border-amber-300 text-amber-700 hover:bg-amber-50 px-3 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1">
+                  <span>＋ 選擇照片</span>
+                  <input type="file" id="stayPhotoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesUpload(this, 'stay')">
+                </label>
+              </div>
+              <div id="stayUploadStatus" class="hidden text-xs text-amber-700 font-medium">⏳ 照片壓縮上傳中，請稍候...</div>
+              <div id="stayPhotoPreview" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeStayModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+            <button onclick="saveStay()" class="bg-amber-500 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-amber-600">儲存住宿</button>
           </div>
         </div>
       </div>
@@ -870,10 +934,12 @@
     let currentExpenses = [];
     let currentTransfers = [];
     let currentItineraries = [];
+    let currentStays = [];
     let currentFunds = [];
     let currentLogs = [];
     let collapsedDays = {}; 
     let activityDraftPhotos = [];
+    let stayDraftPhotos = [];
     let newExpenseDraftPhotos = [];
     let editExpenseDraftPhotos = [];
     let uploadingPhotoCount = 0;
@@ -1525,6 +1591,7 @@
       addLog(`已還原操作: ${logItem.action}`);
 
       if (targetTable === 'trip_itinerary') fetchItineraries();
+      else if (targetTable === 'trip_stays') fetchStays();
       else if (targetTable === 'trip_expenses') fetchExpenses();
       else if (targetTable === 'trip_funds') fetchFunds();
       else if (targetTable === 'trip_transfers') fetchTransfers();
@@ -1591,6 +1658,7 @@
       await Promise.allSettled([
         fetchMembers(),
         fetchItineraries(),
+        fetchStays(),
         fetchExpenses(),
         fetchTransfers(),
         fetchFunds(),
@@ -1850,11 +1918,14 @@
       currentExpenses = [];
       currentTransfers = [];
       currentItineraries = [];
+      currentStays = [];
       currentFunds = [];
       collapsedDays = {};
       currentLogs = [];
       newExpenseDraftPhotos = [];
+      stayDraftPhotos = [];
       renderDraftPhotos('newExpense');
+      renderDraftPhotos('stay');
 
       isLogsUnlocked = false;
       document.getElementById('logsLockScreen').classList.remove('hidden');
@@ -1866,6 +1937,7 @@
       }
       fetchMembers();
       fetchItineraries();
+      fetchStays();
       fetchExpenses();
       fetchTransfers();
       fetchFunds();
@@ -2215,6 +2287,7 @@
       updateSplitContainers(members);
       updateFundPayerDropdown(members);
       updateActivityMembersCheckboxes(members);
+      updateStayMembersCheckboxes(members);
       renderPersonalDetail();
     }
 
@@ -2281,6 +2354,22 @@
         <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-2.5 py-1 rounded border border-blue-100 shadow-xs text-xs">
           <input type="checkbox" name="activityMember" value="${escapeHtml(m.name)}" checked class="rounded text-blue-600 focus:ring-blue-500">
           <span class="text-blue-900">${escapeHtml(m.name)}</span>
+        </label>
+      `).join('');
+    }
+
+    function updateStayMembersCheckboxes(members) {
+      const container = document.getElementById('stayMembersCheckboxes');
+      if (!container) return;
+      if (members.length === 0) {
+        container.innerHTML = `<span class="text-gray-400 text-xs">請先至成員管理新增旅伴</span>`;
+        return;
+      }
+
+      container.innerHTML = members.map(m => `
+        <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-2.5 py-1 rounded border border-amber-200 shadow-xs text-xs">
+          <input type="checkbox" name="stayMember" value="${escapeHtml(m.name)}" checked class="rounded text-amber-600 focus:ring-amber-500">
+          <span class="text-amber-900">${escapeHtml(m.name)}</span>
         </label>
       `).join('');
     }
@@ -2550,6 +2639,224 @@
     }
 
     let itineraryFetchSeq = 0;
+    let stayFetchSeq = 0;
+
+    async function fetchStays() {
+      if (!supabaseClient || !currentTrip) return;
+      const targetTrip = currentTrip;
+      const seq = ++stayFetchSeq;
+      const { data, error } = await supabaseClient
+        .from('trip_stays')
+        .select('*')
+        .eq('trip_tag', targetTrip)
+        .order('check_in', { ascending: true })
+        .order('id', { ascending: true });
+      if (!error && seq === stayFetchSeq && targetTrip === currentTrip) {
+        currentStays = data || [];
+        renderItineraries(currentItineraries);
+      }
+    }
+
+    function addDaysToIsoDate(isoStr, days) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-').map(Number);
+      if (parts.length !== 3) return '';
+      const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function diffDaysIso(startIso, endIso) {
+      if (!startIso || !endIso) return 0;
+      const s = startIso.split('-').map(Number);
+      const e = endIso.split('-').map(Number);
+      if (s.length !== 3 || e.length !== 3) return 0;
+      const ms = Date.UTC(e[0], e[1] - 1, e[2]) - Date.UTC(s[0], s[1] - 1, s[2]);
+      return Math.round(ms / 86400000);
+    }
+
+    function updateStayNightsPreview() {
+      const cin = document.getElementById('stayCheckInInput').value;
+      const cout = document.getElementById('stayCheckOutInput').value;
+      const previewEl = document.getElementById('stayNightsPreview');
+      if (!previewEl) return;
+      if (!cin || !cout) {
+        previewEl.textContent = '💡 選擇入住與退房日期後，系統會自動顯示在「入住日 ～ 退房前一晚」每一天的最下方';
+        return;
+      }
+      const nights = diffDaysIso(cin, cout);
+      if (nights <= 0) {
+        previewEl.textContent = '⚠️ 退房日期必須晚於入住日期（至少入住 1 晚）';
+        return;
+      }
+      const lastNight = addDaysToIsoDate(cout, -1);
+      const rangeText = nights === 1 ? `${cin} 當晚` : `${cin} ～ ${lastNight}`;
+      previewEl.textContent = `💡 共入住 ${nights} 晚：將自動顯示於 ${rangeText} 每日行程的最下方（${cout} 退房當晚不顯示）`;
+    }
+
+    function onStayDateChange(which) {
+      const cinEl = document.getElementById('stayCheckInInput');
+      const coutEl = document.getElementById('stayCheckOutInput');
+      if (cinEl.value) {
+        const minOut = addDaysToIsoDate(cinEl.value, 1);
+        coutEl.min = minOut;
+        if (which === 'in' && (!coutEl.value || coutEl.value <= cinEl.value)) {
+          coutEl.value = minOut;
+        }
+      } else {
+        coutEl.removeAttribute('min');
+      }
+      updateStayNightsPreview();
+    }
+
+    function getDefaultStayStartDate() {
+      const dates = [];
+      (currentItineraries || []).forEach(item => {
+        const m = String(item.day_title || '').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (m) {
+          dates.push(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`);
+        }
+      });
+      if (!dates.length) return '';
+      dates.sort();
+      return dates[0];
+    }
+
+    function openStayModal(stayObj = null) {
+      const coutEl = document.getElementById('stayCheckOutInput');
+      if (stayObj) {
+        const cin = String(stayObj.check_in || '').slice(0, 10);
+        const cout = String(stayObj.check_out || '').slice(0, 10);
+        document.getElementById('editingStayId').value = stayObj.id;
+        document.getElementById('stayCheckInInput').value = cin;
+        if (cin) coutEl.min = addDaysToIsoDate(cin, 1);
+        coutEl.value = cout;
+        document.getElementById('stayNameInput').value = stayObj.name || '';
+        document.getElementById('stayMapUrlInput').value = stayObj.map_url || '';
+        document.getElementById('stayNoteInput').value = stayObj.note || '';
+        stayDraftPhotos = [...normalizePhotosArray(stayObj.photos)];
+        renderDraftPhotos('stay');
+        document.getElementById('stayModalTitle').textContent = '✏️ 編輯住宿區間';
+
+        const partStr = stayObj.participants || '';
+        document.querySelectorAll('input[name="stayMember"]').forEach(cb => {
+          cb.checked = partStr ? partStr.includes(cb.value) : true;
+        });
+      } else {
+        const defaultIn = getDefaultStayStartDate();
+        const defaultOut = defaultIn ? addDaysToIsoDate(defaultIn, 1) : '';
+        document.getElementById('editingStayId').value = '';
+        document.getElementById('stayCheckInInput').value = defaultIn;
+        if (defaultOut) coutEl.min = defaultOut;
+        else coutEl.removeAttribute('min');
+        coutEl.value = defaultOut;
+        document.getElementById('stayNameInput').value = '';
+        document.getElementById('stayMapUrlInput').value = '';
+        document.getElementById('stayNoteInput').value = '';
+        stayDraftPhotos = [];
+        renderDraftPhotos('stay');
+        document.querySelectorAll('input[name="stayMember"]').forEach(cb => cb.checked = true);
+        document.getElementById('stayModalTitle').textContent = '🏨 新增住宿區間';
+      }
+      updateStayNightsPreview();
+      document.getElementById('addStayModal').classList.remove('hidden');
+    }
+
+    function openEditStayModal(stayId) {
+      const target = currentStays.find(s => String(s.id) === String(stayId));
+      if (!target) return;
+      openStayModal(target);
+    }
+
+    function closeStayModal() {
+      document.getElementById('addStayModal').classList.add('hidden');
+    }
+
+    async function saveStay() {
+      if (uploadingPhotoCount > 0) {
+        alert('照片尚在上傳中，請稍候再儲存！');
+        return;
+      }
+      const stayId = document.getElementById('editingStayId').value;
+      const check_in = document.getElementById('stayCheckInInput').value;
+      const check_out = document.getElementById('stayCheckOutInput').value;
+      const name = document.getElementById('stayNameInput').value.trim();
+      const rawMapUrl = document.getElementById('stayMapUrlInput').value.trim();
+      const map_url = normalizeSafeUrl(rawMapUrl);
+      const note = document.getElementById('stayNoteInput').value.trim();
+      const photos = [...stayDraftPhotos];
+
+      if (!check_in || !check_out || !name) {
+        alert('請填寫入住日期、退房日期與住宿名稱！');
+        return;
+      }
+
+      if (diffDaysIso(check_in, check_out) <= 0) {
+        alert('退房日期必須晚於入住日期（至少 1 晚）！');
+        return;
+      }
+
+      if (rawMapUrl && !map_url) {
+        alert('Google Maps 網址格式不正確，請貼上有效的 http:// 或 https:// 連結！');
+        return;
+      }
+
+      const checkedMembers = Array.from(document.querySelectorAll('input[name="stayMember"]:checked'))
+        .map(cb => cb.value);
+      const participants = checkedMembers.length > 0 ? `[參與: ${checkedMembers.join(', ')}]` : '';
+
+      closeStayModal();
+
+      if (stayId) {
+        const existing = currentStays.find(s => String(s.id) === String(stayId));
+        const beforeSnapshot = existing ? { ...existing } : null;
+        addLog(
+          `修改住宿: ${name} (${check_in} ~ ${check_out})`,
+          beforeSnapshot ? { op: 'update', table: 'trip_stays', id: existing.id, data: beforeSnapshot } : null
+        );
+        if (existing) {
+          existing.name = name;
+          existing.check_in = check_in;
+          existing.check_out = check_out;
+          existing.map_url = map_url;
+          existing.note = note;
+          existing.participants = participants;
+          existing.photos = photos;
+          renderItineraries(currentItineraries);
+        }
+        await supabaseClient
+          .from('trip_stays')
+          .update({ name, check_in, check_out, map_url, note, participants, photos })
+          .eq('id', stayId);
+      } else {
+        addLog(`新增住宿: ${name} (${check_in} ~ ${check_out})`);
+        const tempId = 'temp_stay_' + Date.now();
+        const tempStay = { id: tempId, trip_tag: currentTrip, name, check_in, check_out, map_url, note, participants, photos };
+        currentStays.push(tempStay);
+        renderItineraries(currentItineraries);
+        const { data, error } = await supabaseClient
+          .from('trip_stays')
+          .insert([{ trip_tag: currentTrip, name, check_in, check_out, map_url, note, participants, photos }])
+          .select();
+        if (!error && data && data[0]) {
+          const idx = currentStays.findIndex(s => s.id === tempId);
+          if (idx !== -1) currentStays[idx] = data[0];
+          renderItineraries(currentItineraries);
+        }
+      }
+    }
+
+    async function deleteStay(stayId) {
+      const target = currentStays.find(s => String(s.id) === String(stayId));
+      if (!target) return;
+      if (!confirm(`確定要刪除住宿「${target.name} (${String(target.check_in).slice(0, 10)} ~ ${String(target.check_out).slice(0, 10)})」嗎？\n（連住期間每一天底部的此筆住宿都會一併移除）`)) return;
+      currentStays = currentStays.filter(s => String(s.id) !== String(stayId));
+      renderItineraries(currentItineraries);
+      addLog(
+        `刪除住宿: ${target.name} (${String(target.check_in).slice(0, 10)} ~ ${String(target.check_out).slice(0, 10)})`,
+        { table: 'trip_stays', data: target }
+      );
+      await supabaseClient.from('trip_stays').delete().eq('id', stayId);
+    }
 
     async function fetchItineraries() {
       if (!supabaseClient) return;
@@ -2587,10 +2894,69 @@
       return map[cn] ?? Number.MAX_SAFE_INTEGER;
     }
 
+    function renderStayCardHtml(stay, dayDateStr = '') {
+      const cin = String(stay.check_in || '').slice(0, 10);
+      const cout = String(stay.check_out || '').slice(0, 10);
+      const totalNights = Math.max(1, diffDaysIso(cin, cout));
+      const shortIn = cin ? cin.slice(5).replace('-', '/') : '';
+      const shortOut = cout ? cout.slice(5).replace('-', '/') : '';
+      let stayMetaText = `${shortIn} 入住 ～ ${shortOut} 退房`;
+      if (dayDateStr && cin) {
+        const nightNum = diffDaysIso(cin, dayDateStr) + 1;
+        if (nightNum >= 1 && nightNum <= totalNights) {
+          stayMetaText += totalNights > 1 ? ` · 第 ${nightNum}/${totalNights} 晚` : ' · 共 1 晚';
+        }
+      } else {
+        stayMetaText += ` · 共 ${totalNights} 晚`;
+      }
+
+      const safeMapUrl = normalizeSafeUrl(stay.map_url || '');
+      const mapIconHtml = safeMapUrl
+        ? `<a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" title="開啟 Google Maps" aria-label="開啟 Google Maps" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M11.54 22.351l.07.04.028.016a.76.76 0 00.723 0l.028-.015.071-.041a16.975 16.975 0 001.144-.742 19.58 19.58 0 002.683-2.282c1.944-1.99 3.963-4.98 3.963-8.827a8.25 8.25 0 00-16.5 0c0 3.846 2.02 6.837 3.963 8.827a19.58 19.58 0 002.682 2.282 16.975 16.975 0 001.145.742zM12 13.5a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+            </svg>
+          </a>`
+        : '';
+
+      return `
+        <div class="p-3 bg-amber-50/75 rounded-lg border border-amber-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-xs">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[10px] sm:text-xs bg-amber-500 text-white px-2 py-0.5 rounded font-bold">🏨 今晚住宿</span>
+              <span class="text-[10px] sm:text-xs bg-white text-amber-800 px-2 py-0.5 rounded border border-amber-200 font-medium">${escapeHtml(stayMetaText)}</span>
+              ${stay.participants ? `<span class="text-[10px] sm:text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-100 font-medium">${escapeHtml(stay.participants)}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h4 class="font-bold text-amber-950 text-sm sm:text-base">${escapeHtml(stay.name)}</h4>
+              ${mapIconHtml}
+            </div>
+            ${stay.note ? `<p class="text-xs text-gray-700 break-all leading-relaxed">${formatNoteWithLinks(stay.note)}</p>` : ''}
+            ${renderCardPhotosHtml(stay.photos)}
+          </div>
+          <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+            <button onclick="openEditStayModal('${stay.id}')" class="text-amber-800 hover:text-amber-950 py-1 px-2 rounded text-xs border border-amber-300 bg-white">編輯</button>
+            <button onclick="deleteStay('${stay.id}')" class="text-red-500 hover:text-red-700 py-1 px-2 rounded text-xs border border-red-200 bg-white">刪除</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderItineraries(items) {
       const list = document.getElementById('itineraryList');
+      if ((!items || items.length === 0) && (!currentStays || currentStays.length === 0)) {
+        list.innerHTML = `<div class="p-8 bg-gray-50 rounded-xl border text-center text-gray-400 text-sm">目前尚無行程，點擊上方「➕ 新增行程天數」或「🏨 新增住宿」開始規劃吧！</div>`;
+        return;
+      }
+
       if (!items || items.length === 0) {
-        list.innerHTML = `<div class="p-8 bg-gray-50 rounded-xl border text-center text-gray-400 text-sm">目前尚無行程，點擊上方「➕ 新增行程天數」開始規劃吧！</div>`;
+        list.innerHTML = `
+          <div class="p-6 bg-gray-50 rounded-xl border text-center text-gray-400 text-sm">目前尚未建立行程天數，新增對應日期的天數後，住宿將自動掛載到每日底部。</div>
+          <div class="space-y-2 pt-2">
+            <div class="text-xs font-bold text-amber-800 px-1">🏨 已設定的住宿區間：</div>
+            ${currentStays.map(st => renderStayCardHtml(st, '')).join('')}
+          </div>
+        `;
         return;
       }
 
@@ -2661,7 +3027,9 @@
         return Number.isNaN(n) ? Number.MAX_SAFE_INTEGER : n;
       };
 
-      list.innerHTML = orderedDays.map(({ day, dayNumber, isPast, isToday }, renderIdx) => {
+      const matchedStayIds = new Set();
+
+      const daysHtml = orderedDays.map(({ day, dayNumber, dateStr, isPast, isToday }, renderIdx) => {
         const allItemsInDay = grouped[day];
         const realActivities = allItemsInDay
           .filter(i => i.location !== '__NEW_DAY_PLACEHOLDER__')
@@ -2670,6 +3038,16 @@
             if (diff !== 0) return diff;
             return getNumericId(a) - getNumericId(b);
           });
+
+        const dayStays = dateStr
+          ? (currentStays || []).filter(s => {
+              const cin = String(s.check_in || '').slice(0, 10);
+              const cout = String(s.check_out || '').slice(0, 10);
+              return cin && cout && dateStr >= cin && dateStr < cout;
+            })
+          : [];
+        dayStays.forEach(s => matchedStayIds.add(String(s.id)));
+
         if (collapsedDays[day] === undefined) {
           collapsedDays[day] = true;
         }
@@ -2728,18 +3106,29 @@
           ? `<span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full font-bold ml-1.5">今天</span>`
           : (isPast ? `<span class="text-[10px] bg-gray-200 text-gray-500 px-2 py-0.5 rounded-full font-medium ml-1.5">已結束</span>` : '');
 
+        const headerStayBadgesHtml = dayStays.map(st => `
+          <span class="inline-flex items-center gap-1 text-[11px] ${isPast ? 'bg-gray-100 text-gray-500 border-gray-200' : 'bg-amber-50 text-amber-800 border-amber-200'} border px-2 py-0.5 rounded-full font-medium max-w-[200px] sm:max-w-[260px] truncate align-middle ml-1" title="當晚住宿：${escapeHtml(st.name)}">🏨 ${escapeHtml(st.name)}</span>
+        `).join('');
+
+        const dayStaysHtml = dayStays.map(st => renderStayCardHtml(st, dateStr)).join('');
+        const emptyDayMsg = dayStays.length > 0
+          ? `<div class="p-3 text-center text-gray-400 text-xs">這一天尚未安排景點或活動</div>`
+          : `<div class="p-4 text-center text-gray-400 text-xs">這一天尚未安排景點或活動</div>`;
+
         return `
           ${dividerHtml}
           <div class="bg-white rounded-xl border ${cardBorderClass} shadow-sm overflow-hidden">
             <div data-day="${escapeHtml(day)}" class="${headerBgClass} p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center cursor-pointer select-none transition gap-2" onclick="toggleDayCollapse(this.dataset.day)">
-              <div class="flex items-center gap-2 sm:gap-3">
+              <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                 <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full ${badgeClass} flex items-center justify-center font-bold text-xs shrink-0">${dayNumber}</span>
-                <div>
-                  <h3 class="font-bold ${isPast ? 'text-gray-500' : 'text-gray-800'} text-xs sm:text-sm">Day ${dayNumber}：${escapeHtml(day)}${statusTagHtml} <span class="text-[11px] font-normal text-gray-500 ml-1">(${count} 個活動)</span></h3>
+                <div class="min-w-0">
+                  <h3 class="font-bold ${isPast ? 'text-gray-500' : 'text-gray-800'} text-xs sm:text-sm flex items-center flex-wrap gap-y-1">
+                    <span>Day ${dayNumber}：${escapeHtml(day)}</span>${statusTagHtml}<span class="text-[11px] font-normal text-gray-500 ml-1">(${count} 個活動)</span>${headerStayBadgesHtml}
+                  </h3>
                 </div>
               </div>
               
-              <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto justify-end">
+              <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto justify-end shrink-0">
                 <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); openAddActivityModal(this.dataset.day);" class="text-xs bg-white border border-blue-300 text-blue-600 px-2 py-1 rounded-lg font-medium hover:bg-blue-50">＋ 景點</button>
                 <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); openAddDayModal(this.dataset.day);" class="text-xs text-gray-500 hover:text-gray-700 px-1.5 py-1">編輯</button>
                 <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); deleteDayGroup(this.dataset.day);" class="text-xs text-red-400 hover:text-red-600 px-1.5 py-1">刪除</button>
@@ -2748,11 +3137,24 @@
             </div>
 
             <div class="${isCollapsed ? 'hidden' : 'p-3 space-y-2 bg-gray-50/50 border-t border-gray-100'}">
-              ${count === 0 ? `<div class="p-4 text-center text-gray-400 text-xs">這一天尚未安排景點或活動</div>` : itemsHtml}
+              ${count === 0 ? emptyDayMsg : itemsHtml}
+              ${dayStaysHtml}
             </div>
           </div>
         `;
       }).join('');
+
+      const unmatchedStays = (currentStays || []).filter(s => !matchedStayIds.has(String(s.id)));
+      const unmatchedHtml = unmatchedStays.length > 0
+        ? `
+          <div class="p-3.5 bg-amber-50/40 rounded-xl border border-dashed border-amber-300 space-y-2 mt-4">
+            <div class="text-xs font-bold text-amber-800">🏨 其他已設定住宿（日期尚未對應到上方行程天數）：</div>
+            ${unmatchedStays.map(st => renderStayCardHtml(st, '')).join('')}
+          </div>
+        `
+        : '';
+
+      list.innerHTML = daysHtml + unmatchedHtml;
     }
 
     // --- 旅遊分帳邏輯 ---
@@ -3475,6 +3877,7 @@
       if (!supabaseClient || !currentSession || !currentTrip) return;
       fetchMembers();
       fetchItineraries();
+      fetchStays();
       fetchExpenses();
       fetchTransfers();
       fetchFunds();
@@ -3563,6 +3966,7 @@
           fetchMembers();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_itinerary' }, () => fetchItineraries())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_stays' }, () => fetchStays())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_expenses' }, () => fetchExpenses())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_transfers' }, () => fetchTransfers())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_funds' }, () => fetchFunds())
@@ -3626,6 +4030,7 @@
 
     function getDraftPhotosRef(context) {
       if (context === 'activity') return activityDraftPhotos;
+      if (context === 'stay') return stayDraftPhotos;
       if (context === 'newExpense') return newExpenseDraftPhotos;
       if (context === 'editExpense') return editExpenseDraftPhotos;
       return [];
@@ -3633,6 +4038,7 @@
 
     function setDraftPhotosRef(context, nextArr) {
       if (context === 'activity') activityDraftPhotos = nextArr;
+      else if (context === 'stay') stayDraftPhotos = nextArr;
       else if (context === 'newExpense') newExpenseDraftPhotos = nextArr;
       else if (context === 'editExpense') editExpenseDraftPhotos = nextArr;
     }
@@ -3640,6 +4046,7 @@
     function renderDraftPhotos(context) {
       const mapIds = {
         activity: 'activityPhotoPreview',
+        stay: 'stayPhotoPreview',
         newExpense: 'newExpensePhotoPreview',
         editExpense: 'editExpensePhotoPreview'
       };
@@ -3757,6 +4164,7 @@
 
       const statusIds = {
         activity: 'activityUploadStatus',
+        stay: 'stayUploadStatus',
         newExpense: 'newExpenseUploadStatus',
         editExpense: 'editExpenseUploadStatus'
       };
@@ -3771,7 +4179,7 @@
             alert(`圖片「${file.name}」壓縮後仍超過 5MB，已略過。`);
             continue;
           }
-          const folder = context === 'activity' ? 'itinerary' : 'expenses';
+          const folder = (context === 'activity' || context === 'stay') ? 'itinerary' : 'expenses';
           const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
           const { error } = await supabaseClient.storage
