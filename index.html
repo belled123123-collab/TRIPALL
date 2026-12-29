@@ -39,70 +39,136 @@
     <span class="text-[10px] font-bold leading-none -mt-0.5">TOP</span>
   </button>
 
-  <div class="max-w-5xl mx-auto bg-white shadow-xl rounded-2xl p-4 sm:p-10">
-    <!-- 頂部導覽列 -->
-    <header class="flex flex-col md:flex-row justify-between items-stretch md:items-center border-b pb-4 mb-6 gap-3">
-      
-      <!-- 左側：多旅程切換下拉選單與標題 -->
-      <div class="flex items-center justify-between md:justify-start gap-2 w-full md:w-auto">
-        <div class="flex items-center gap-2 overflow-hidden">
-          <span class="text-xl sm:text-2xl shrink-0">✈️</span>
-          <div class="flex flex-col min-w-0">
-            <span class="text-[10px] sm:text-xs text-gray-400 font-bold uppercase">目前旅遊專案</span>
-            <select id="tripSelector" onchange="switchTrip(this.value)" class="font-bold text-blue-600 bg-transparent text-base sm:text-xl focus:outline-none cursor-pointer truncate">
-              <option value="default_trip">載入雲端旅程中...</option>
-            </select>
-          </div>
-        </div>
-        <button onclick="openNewTripModal()" class="text-xs bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg font-bold hover:bg-blue-100 transition shrink-0">＋ 新增旅程</button>
-      </div>
-      
-      <!-- 右側：功能頁籤選單 -->
-      <div class="w-full md:w-auto">
-        <select id="navSelect" onchange="switchTab(this.value)" class="w-full md:w-56 p-2.5 bg-gray-100 border border-gray-300 rounded-xl font-bold text-gray-700 shadow-sm focus:ring-2 focus:ring-blue-500 text-sm sm:text-base">
-          <option value="itinerary">🗺️ 行程規劃</option>
-          <option value="expense">💰 旅遊分帳</option>
-          <option value="transfer">💸 提前轉帳</option>
-          <option value="settlement">📊 帳務清算</option>
-          <option value="fund">🪙 公費管理</option>
-          <option value="personal">👤 個人消費表單</option>
-          <option value="member">👥 成員管理</option>
-          <option value="logs">📜 操作紀錄</option>
-          <option value="settings">⚙️ 系統設定</option>
-        </select>
-      </div>
-    </header>
+  <!-- 畫面 A：登入狀態載入中 -->
+  <div id="authLoadingScreen" class="max-w-md mx-auto mt-16 bg-white shadow-xl rounded-2xl p-8 text-center space-y-3">
+    <div class="text-3xl animate-bounce">✈️</div>
+    <p class="text-sm font-bold text-gray-600">正在驗證登入狀態，請稍候...</p>
+  </div>
 
-    <!-- Modal：新增全新旅程 -->
-    <div id="newTripModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-        <div class="flex justify-between items-center border-b pb-3">
-          <h3 class="font-bold text-blue-900 text-base">✈️ 建立新的旅遊專案</h3>
-          <button onclick="closeNewTripModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+  <!-- 畫面 B：LINE 登入門檻頁（未登入時顯示） -->
+  <div id="authGateScreen" class="hidden max-w-md mx-auto mt-10 sm:mt-16 bg-white shadow-2xl rounded-2xl p-6 sm:p-8 text-center space-y-6 border border-gray-100">
+    <div class="space-y-2">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-3xl shadow-xs">✈️</div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 pt-1">多人旅遊與分帳系統</h1>
+      <p class="text-xs sm:text-sm text-gray-500 leading-relaxed">請先使用 LINE 帳號登入，登入後輸入<span class="font-bold text-gray-700">「旅遊名稱」</span>與<span class="font-bold text-gray-700">「專案密碼」</span>即可查看行程與分帳。</p>
+    </div>
+
+    <div id="authErrorBanner" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3 text-left"></div>
+
+    <button
+      id="lineLoginBtn"
+      type="button"
+      onclick="loginWithLine()"
+      class="w-full py-3.5 px-5 rounded-xl font-bold text-white text-sm sm:text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5 active:scale-[0.99]"
+      style="background-color: #06C755;"
+      onmouseover="this.style.backgroundColor='#05b34c'"
+      onmouseout="this.style.backgroundColor='#06C755'"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 shrink-0" aria-hidden="true">
+        <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+      </svg>
+      <span>使用 LINE 帳號登入</span>
+    </button>
+
+    <p class="text-[11px] text-gray-400">登入僅用於識別旅伴身分與保護私人旅遊帳務資料</p>
+  </div>
+
+  <!-- 畫面 C：登入後輸入「旅遊名稱 + 密碼」解鎖大廳 -->
+  <div id="tripLobbyScreen" class="hidden max-w-lg mx-auto mt-6 sm:mt-10 bg-white shadow-2xl rounded-2xl p-5 sm:p-8 space-y-6 border border-gray-100">
+    <div class="flex items-center justify-between border-b pb-4 gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="lobbyUserAvatar" src="" alt="頭像" class="hidden w-9 h-9 rounded-full object-cover border border-gray-200 shrink-0">
+        <div class="min-w-0">
+          <div class="text-[11px] text-gray-400 font-bold">已透過 LINE 登入</div>
+          <div id="lobbyUserName" class="text-sm font-bold text-gray-800 truncate">LINE 使用者</div>
         </div>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">新旅程名稱：</label>
-            <input type="text" id="newTripNameInput" placeholder="例: 2026 北海道賞雪行" class="w-full p-2.5 border rounded-lg bg-white text-sm">
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">📜 操作紀錄密碼：</label>
-              <input type="password" id="newTripLogsPwdInput" placeholder="自訂密碼 (留空預設 1234)" class="w-full p-2.5 border rounded-lg bg-white text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">🗑️ 刪除專案密碼：</label>
-              <input type="password" id="newTripDeletePwdInput" placeholder="自訂密碼 (留空預設 1234)" class="w-full p-2.5 border rounded-lg bg-white text-sm">
-            </div>
-          </div>
-          <p class="text-[11px] text-gray-500">💡 兩組密碼可設相同或不同（不限字數與英數）；若留空則預設為 1234。</p>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button onclick="closeNewTripModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
-          <button onclick="createNewTrip()" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-blue-700">建立並切換</button>
-        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="backToActiveTripBtn" onclick="backToActiveTripFromLobby()" class="hidden text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg font-medium transition">← 返回專案</button>
+        <button onclick="signOutLine()" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition">登出</button>
       </div>
     </div>
+
+    <!-- 輸入旅遊名稱與密碼 -->
+    <div class="bg-blue-50/60 border border-blue-100 rounded-xl p-4 sm:p-5 space-y-3">
+      <div>
+        <h2 class="font-bold text-blue-900 text-base">🔑 輸入旅遊名稱與密碼</h2>
+        <p class="text-xs text-blue-600 mt-0.5">輸入正確的專案名稱與進入密碼即可查看並同步分帳。</p>
+      </div>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">旅遊專案名稱：</label>
+          <input type="text" id="joinTripNameInput" placeholder="請輸入完整旅遊名稱" onkeydown="if(event.key==='Enter') joinTripByPassword()" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">專案進入密碼：</label>
+          <input type="password" id="joinTripPwdInput" placeholder="請輸入專案密碼" onkeydown="if(event.key==='Enter') joinTripByPassword()" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+        </div>
+        <button id="joinTripSubmitBtn" onclick="joinTripByPassword()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-bold text-sm shadow-xs transition">🔓 驗證並進入旅遊專案</button>
+      </div>
+    </div>
+
+    <!-- 已解鎖過的專案快速進入 -->
+    <div id="unlockedTripsContainer" class="hidden space-y-2">
+      <h3 class="text-xs font-bold text-gray-500 uppercase">📂 我已解鎖的旅遊專案（點擊直接進入）</h3>
+      <div id="unlockedTripsList" class="space-y-2"></div>
+    </div>
+
+    <!-- 建立全新旅遊專案 -->
+    <div class="border-t pt-4 flex items-center justify-between gap-2">
+      <span class="text-xs text-gray-500">要發起一場新的旅行嗎？</span>
+      <button onclick="openNewTripModal()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-lg font-bold transition">＋ 建立新的旅遊專案</button>
+    </div>
+  </div>
+
+  <!-- 畫面 D：主系統畫面（已登入且已進入某旅遊專案） -->
+  <div id="mainAppContainer" class="hidden max-w-5xl mx-auto bg-white shadow-xl rounded-2xl p-4 sm:p-10">
+    <!-- 頂部導覽列 -->
+    <header class="flex flex-col border-b pb-4 mb-6 gap-3">
+      <!-- 第一列：LINE 帳號狀態列 -->
+      <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <img id="headerUserAvatar" src="" alt="頭像" class="hidden w-7 h-7 rounded-full object-cover border border-gray-200 shrink-0">
+          <span class="text-xs text-gray-500 shrink-0">LINE：</span>
+          <span id="headerUserName" class="text-xs sm:text-sm font-bold text-gray-800 truncate">使用者</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openTripLobby()" class="text-xs bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 px-2.5 py-1 rounded-lg font-bold transition">🔑 加入其他專案</button>
+          <button onclick="signOutLine()" class="text-xs bg-white hover:bg-red-50 text-red-600 border border-red-200 px-2.5 py-1 rounded-lg font-medium transition">登出</button>
+        </div>
+      </div>
+
+      <!-- 第二列：多旅程切換下拉選單與功能頁籤 -->
+      <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
+        <div class="flex items-center justify-between md:justify-start gap-2 w-full md:w-auto">
+          <div class="flex items-center gap-2 overflow-hidden">
+            <span class="text-xl sm:text-2xl shrink-0">✈️</span>
+            <div class="flex flex-col min-w-0">
+              <span class="text-[10px] sm:text-xs text-gray-400 font-bold uppercase">目前旅遊專案</span>
+              <select id="tripSelector" onchange="switchTrip(this.value)" class="font-bold text-blue-600 bg-transparent text-base sm:text-xl focus:outline-none cursor-pointer truncate">
+                <option value="default_trip">載入雲端旅程中...</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="openNewTripModal()" class="text-xs bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg font-bold hover:bg-blue-100 transition shrink-0">＋ 新增旅程</button>
+        </div>
+        
+        <!-- 右側：功能頁籤選單 -->
+        <div class="w-full md:w-auto">
+          <select id="navSelect" onchange="switchTab(this.value)" class="w-full md:w-56 p-2.5 bg-gray-100 border border-gray-300 rounded-xl font-bold text-gray-700 shadow-sm focus:ring-2 focus:ring-blue-500 text-sm sm:text-base">
+            <option value="itinerary">🗺️ 行程規劃</option>
+            <option value="expense">💰 旅遊分帳</option>
+            <option value="transfer">💸 提前轉帳</option>
+            <option value="settlement">📊 帳務清算</option>
+            <option value="fund">🪙 公費管理</option>
+            <option value="personal">👤 個人消費表單</option>
+            <option value="member">👥 成員管理</option>
+            <option value="logs">📜 操作紀錄</option>
+            <option value="settings">⚙️ 系統設定</option>
+          </select>
+        </div>
+      </div>
+    </header>
 
     <!-- 區塊 1：行程規劃 -->
     <div id="itinerarySection" class="space-y-6">
@@ -661,6 +727,17 @@
       </div>
 
       <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
+        <div>
+          <h3 class="font-bold text-gray-900 text-base">🔑 修改目前專案的「進入查看密碼」</h3>
+          <p class="text-xs text-gray-500 mt-0.5">新旅伴透過 LINE 登入後，需輸入專案名稱與此密碼才能加入查看。</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="password" id="updateAccessPwdInput" placeholder="輸入新的專案進入密碼" onkeydown="if(event.key==='Enter') saveTripAccessPassword()" class="p-2.5 border rounded-lg bg-white flex-1 text-sm">
+          <button onclick="saveTripAccessPassword()" class="bg-indigo-600 text-white px-4 py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition text-sm">更新進入密碼</button>
+        </div>
+      </div>
+
+      <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
         <div id="rateHeaderContainer" class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b pb-3">
           <div>
             <h3 class="font-bold text-gray-900 text-base">💱 幣值匯率比值調整（1 外幣 = 多少台幣 TWD）</h3>
@@ -681,6 +758,41 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- Modal：新增全新旅程（全域共用，大廳與專案內皆可開啟） -->
+  <div id="newTripModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-blue-900 text-base">✈️ 建立新的旅遊專案</h3>
+        <button onclick="closeNewTripModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">新旅程名稱：</label>
+          <input type="text" id="newTripNameInput" placeholder="例: 2027 北海道賞雪行" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-blue-800 mb-1">🔑 專案進入密碼（旅伴加入必填）：</label>
+          <input type="password" id="newTripAccessPwdInput" placeholder="設定進入密碼 (留空預設 1234)" class="w-full p-2.5 border border-blue-200 rounded-lg bg-blue-50/40 text-sm">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">📜 操作紀錄密碼：</label>
+            <input type="password" id="newTripLogsPwdInput" placeholder="自訂密碼 (留空預設 1234)" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">🗑️ 刪除專案密碼：</label>
+            <input type="password" id="newTripDeletePwdInput" placeholder="自訂密碼 (留空預設 1234)" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+          </div>
+        </div>
+        <p class="text-[11px] text-gray-500">💡 三組密碼可設相同或不同（不限字數與英數）；留空則預設為 1234。</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeNewTripModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+        <button onclick="createNewTrip()" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-blue-700">建立並進入</button>
+      </div>
+    </div>
   </div>
 
   <!-- 刪除專案密碼確認 Modal -->
@@ -731,9 +843,9 @@
     let editExpenseDraftPhotos = [];
     let uploadingPhotoCount = 0;
 
-    let tripList = ['2026 東京自由行'];
-    let currentTrip = '2026 東京自由行';
-    let currentTripSettings = null;
+    let tripList = [];
+    let currentTrip = '';
+    let currentSession = null;
     let isLogsUnlocked = false;
     let waitingServiceWorker = null;
     let lastResumeSyncAt = 0;
@@ -804,9 +916,200 @@
       }
     }
 
+    function getLineDisplayName() {
+      if (!currentSession || !currentSession.user) return '旅伴';
+      const meta = currentSession.user.user_metadata || {};
+      return meta.name || meta.full_name || meta.display_name || meta.preferred_username || 'LINE 使用者';
+    }
+
+    function getLineAvatarUrl() {
+      if (!currentSession || !currentSession.user) return '';
+      const meta = currentSession.user.user_metadata || {};
+      return normalizeSafeUrl(meta.picture || meta.avatar_url || '');
+    }
+
+    function updateUserProfileUI() {
+      const name = getLineDisplayName();
+      const avatar = getLineAvatarUrl();
+
+      const headerNameEl = document.getElementById('headerUserName');
+      const lobbyNameEl = document.getElementById('lobbyUserName');
+      if (headerNameEl) headerNameEl.textContent = name;
+      if (lobbyNameEl) lobbyNameEl.textContent = name;
+
+      ['headerUserAvatar', 'lobbyUserAvatar'].forEach(id => {
+        const img = document.getElementById(id);
+        if (!img) return;
+        if (avatar) {
+          img.src = avatar;
+          img.classList.remove('hidden');
+        } else {
+          img.src = '';
+          img.classList.add('hidden');
+        }
+      });
+    }
+
+    function setScreenState(screen) {
+      const screens = {
+        loading: document.getElementById('authLoadingScreen'),
+        gate: document.getElementById('authGateScreen'),
+        lobby: document.getElementById('tripLobbyScreen'),
+        app: document.getElementById('mainAppContainer')
+      };
+      Object.entries(screens).forEach(([key, el]) => {
+        if (!el) return;
+        if (key === screen) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+    }
+
+    async function loginWithLine() {
+      if (!supabaseClient) return;
+      const btn = document.getElementById('lineLoginBtn');
+      if (btn) btn.disabled = true;
+      const redirectUrl = window.location.origin + window.location.pathname;
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'custom:line',
+        options: {
+          redirectTo: redirectUrl,
+          queryParams: {
+            id_token_key_type: 'JWK'
+          }
+        }
+      });
+      if (error) {
+        if (btn) btn.disabled = false;
+        alert('LINE 登入啟動失敗：' + error.message);
+      }
+    }
+
+    async function signOutLine() {
+      if (!confirm('確定要登出目前的 LINE 帳號嗎？')) return;
+      if (realtimeChannel && supabaseClient) {
+        supabaseClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      currentSession = null;
+      tripList = [];
+      currentTrip = '';
+      setScreenState('gate');
+    }
+
+    function openTripLobby() {
+      updateUserProfileUI();
+      renderUnlockedTripsInLobby();
+      const backBtn = document.getElementById('backToActiveTripBtn');
+      if (backBtn) {
+        if (currentTrip && tripList.includes(currentTrip)) backBtn.classList.remove('hidden');
+        else backBtn.classList.add('hidden');
+      }
+      document.getElementById('joinTripNameInput').value = '';
+      document.getElementById('joinTripPwdInput').value = '';
+      setScreenState('lobby');
+    }
+
+    function backToActiveTripFromLobby() {
+      if (currentTrip && tripList.includes(currentTrip)) {
+        setScreenState('app');
+      }
+    }
+
+    function renderUnlockedTripsInLobby() {
+      const wrap = document.getElementById('unlockedTripsContainer');
+      const list = document.getElementById('unlockedTripsList');
+      if (!wrap || !list) return;
+      if (!tripList.length) {
+        wrap.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      wrap.classList.remove('hidden');
+      list.innerHTML = tripList.map(tag => `
+        <div class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 gap-2">
+          <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-left font-bold text-sm text-blue-700 hover:underline truncate flex-1">
+            ✈️ ${escapeHtml(tag)}
+          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg font-medium transition">進入</button>
+            <button data-trip="${escapeHtml(tag)}" onclick="forgetUnlockedTrip(this.dataset.trip)" title="從我的已解鎖清單移除（不會刪除雲端專案資料）" class="text-xs text-gray-400 hover:text-red-500 px-1.5 py-1 transition">移除記憶</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function enterUnlockedTrip(tripName) {
+      if (!tripName) return;
+      setScreenState('app');
+      initTripSelector();
+      switchTrip(tripName);
+      setupRealtimeSubscription();
+    }
+
+    async function forgetUnlockedTrip(tripName) {
+      if (!tripName || !supabaseClient || !currentSession) return;
+      if (!confirm(`要從您的 LINE 帳號移除「${tripName}」的快速進入記憶嗎？\n（專案資料不會被刪除，之後重新輸入名稱與密碼即可再次進入）`)) return;
+      await supabaseClient
+        .from('user_trip_access')
+        .delete()
+        .eq('user_id', currentSession.user.id)
+        .eq('trip_tag', tripName);
+
+      tripList = tripList.filter(t => t !== tripName);
+      if (currentTrip === tripName) {
+        currentTrip = tripList[0] || '';
+        localStorage.setItem('currentTrip', currentTrip);
+      }
+      renderUnlockedTripsInLobby();
+      const backBtn = document.getElementById('backToActiveTripBtn');
+      if (backBtn && !currentTrip) backBtn.classList.add('hidden');
+    }
+
+    async function joinTripByPassword() {
+      if (!supabaseClient || !currentSession) return;
+      const name = document.getElementById('joinTripNameInput').value.trim();
+      const pwd = document.getElementById('joinTripPwdInput').value.trim();
+      if (!name || !pwd) {
+        alert('請輸入「旅遊專案名稱」與「專案進入密碼」！');
+        return;
+      }
+
+      const btn = document.getElementById('joinTripSubmitBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const accessHash = await hashPassword(pwd);
+        const { data, error } = await supabaseClient.rpc('unlock_trip', {
+          p_trip_tag: name,
+          p_access_hash: accessHash
+        });
+        if (error) {
+          alert('驗證失敗：' + error.message);
+          return;
+        }
+        if (!data || !data.ok) {
+          alert((data && data.error) || '旅遊名稱或密碼不正確！');
+          document.getElementById('joinTripPwdInput').value = '';
+          return;
+        }
+
+        const unlockedTag = data.trip_tag || name;
+        if (!tripList.includes(unlockedTag)) {
+          tripList.unshift(unlockedTag);
+        }
+        document.getElementById('joinTripNameInput').value = '';
+        document.getElementById('joinTripPwdInput').value = '';
+        enterUnlockedTrip(unlockedTag);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     // 雲端操作紀錄管理
     async function fetchLogs() {
-      if (!supabaseClient) return;
+      if (!supabaseClient || !currentSession || !currentTrip) return;
       const { data, error } = await supabaseClient
         .from('trip_logs')
         .select('*')
@@ -820,10 +1123,12 @@
     }
 
     async function addLog(actionText, payloadObj = null) {
-      if (!supabaseClient) return;
+      if (!supabaseClient || !currentSession || !currentTrip) return;
+      const actor = getLineDisplayName();
+      const taggedAction = `[${actor}] ${actionText}`;
       await supabaseClient
         .from('trip_logs')
-        .insert([{ trip_tag: currentTrip, action: actionText, payload: payloadObj }]);
+        .insert([{ trip_tag: currentTrip, action: taggedAction, payload: payloadObj }]);
       fetchLogs();
     }
 
@@ -844,36 +1149,16 @@
       return 'fnv1a_' + (h >>> 0).toString(16);
     }
 
-    async function fetchTripSettings() {
-      if (!supabaseClient) return null;
-      const targetTrip = currentTrip;
-      const { data, error } = await supabaseClient
-        .from('trip_settings')
-        .select('*')
-        .eq('trip_tag', targetTrip)
-        .maybeSingle();
-
-      if (!error && targetTrip === currentTrip) {
-        currentTripSettings = data || null;
-      }
-      return currentTripSettings;
-    }
-
     async function verifyLogsPassword() {
+      if (!supabaseClient || !currentTrip) return;
       const pwd = document.getElementById('logsPasswordInput').value;
-      if (!currentTripSettings || currentTripSettings.trip_tag !== currentTrip) {
-        await fetchTripSettings();
-      }
+      const inputHash = await hashPassword(pwd);
+      const { data: isValid, error } = await supabaseClient.rpc('verify_trip_logs_password', {
+        p_trip_tag: currentTrip,
+        p_logs_hash: inputHash
+      });
 
-      let isValid = false;
-      if (currentTripSettings && currentTripSettings.logs_password_hash) {
-        const inputHash = await hashPassword(pwd);
-        isValid = (inputHash === currentTripSettings.logs_password_hash);
-      } else {
-        isValid = (pwd === '1234');
-      }
-
-      if (isValid) {
+      if (!error && isValid) {
         isLogsUnlocked = true;
         document.getElementById('logsLockScreen').classList.add('hidden');
         document.getElementById('logsContentScreen').classList.remove('hidden');
@@ -936,24 +1221,20 @@
       if (p.op === 'rename_trip' && p.old_name && p.new_name) {
         const fromName = p.new_name;
         const toName = p.old_name;
-        await Promise.allSettled([
-          supabaseClient.from('trip_settings').update({ trip_tag: toName }).eq('trip_tag', fromName),
-          supabaseClient.from('trip_members').update({ trip_tag: toName }).eq('trip_tag', fromName),
-          supabaseClient.from('trip_itinerary').update({ trip_tag: toName }).eq('trip_tag', fromName),
-          supabaseClient.from('trip_expenses').update({ trip_tag: toName }).eq('trip_tag', fromName),
-          supabaseClient.from('trip_transfers').update({ trip_tag: toName }).eq('trip_tag', fromName),
-          supabaseClient.from('trip_funds').update({ trip_tag: toName }).eq('trip_tag', fromName),
-          supabaseClient.from('trip_logs').update({ trip_tag: toName }).eq('trip_tag', fromName)
-        ]);
+        const { data: renRes, error: renErr } = await supabaseClient.rpc('rename_trip_project', {
+          p_old_tag: fromName,
+          p_new_tag: toName
+        });
+        if (renErr || !renRes || !renRes.ok) {
+          alert('還原名稱失敗：' + ((renErr && renErr.message) || (renRes && renRes.error) || '未知錯誤'));
+          return;
+        }
         tripList = tripList.map(t => t === fromName ? toName : t);
         if (currentTrip === fromName) {
           currentTrip = toName;
           localStorage.setItem('currentTrip', currentTrip);
           document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
           document.getElementById('tripNameInput').value = currentTrip;
-          if (currentTripSettings && currentTripSettings.trip_tag === fromName) {
-            currentTripSettings = { ...currentTripSettings, trip_tag: toName };
-          }
         }
         initTripSelector();
         addLog(`已還原操作: ${logItem.action}`);
@@ -1059,42 +1340,42 @@
     }
 
     async function refreshTripList() {
-      if (!supabaseClient) return;
+      if (!supabaseClient || !currentSession) return [];
       try {
-        let tags = new Set();
-        const tables = ['trip_settings', 'trip_members', 'trip_itinerary', 'trip_expenses', 'trip_transfers', 'trip_funds'];
-        const fetchPromises = tables.map(t => supabaseClient.from(t).select('trip_tag'));
-        const results = await Promise.allSettled(fetchPromises);
+        const { data, error } = await supabaseClient
+          .from('user_trip_access')
+          .select('trip_tag, last_accessed_at')
+          .eq('user_id', currentSession.user.id)
+          .order('last_accessed_at', { ascending: false });
 
-        results.forEach(res => {
-          if (res.status === 'fulfilled' && res.value.data) {
-            res.value.data.forEach(row => {
-              if (row.trip_tag) tags.add(row.trip_tag);
-            });
+        if (!error && Array.isArray(data)) {
+          tripList = data.map(r => r.trip_tag).filter(Boolean);
+        }
+
+        if (tripList.length > 0) {
+          if (!currentTrip || !tripList.includes(currentTrip)) {
+            currentTrip = tripList[0];
+            localStorage.setItem('currentTrip', currentTrip);
           }
-        });
-
-        const newTripList = Array.from(tags);
-        if (newTripList.length > 0) {
-          tripList = newTripList;
+          initTripSelector();
+        } else {
+          currentTrip = '';
         }
-
-        if (!tripList.includes(currentTrip)) {
-          currentTrip = tripList[0];
-          localStorage.setItem('currentTrip', currentTrip);
-        }
-        initTripSelector();
+        return tripList;
       } catch (e) {
-        console.error('抓取旅程清單發生錯誤', e);
-        initTripSelector();
+        console.error('抓取已解鎖旅程清單發生錯誤', e);
+        return tripList;
       }
     }
 
     async function syncAllData() {
-      if (!supabaseClient) return;
+      if (!supabaseClient || !currentSession) return;
+      await refreshTripList();
+      if (!currentTrip) {
+        openTripLobby();
+        return;
+      }
       await Promise.allSettled([
-        refreshTripList(),
-        fetchTripSettings(),
         fetchMembers(),
         fetchItineraries(),
         fetchExpenses(),
@@ -1105,7 +1386,7 @@
     }
 
     async function handleAppResume() {
-      if (!supabaseClient) return;
+      if (!supabaseClient || !currentSession || !currentTrip) return;
       const now = Date.now();
       if (now - lastResumeSyncAt < 1500) return;
       lastResumeSyncAt = now;
@@ -1126,23 +1407,71 @@
       }
     });
 
-    async function initApp() {
-      const savedTrip = localStorage.getItem('currentTrip');
-      if (savedTrip) {
-        currentTrip = savedTrip;
-      }
-      
-      initTripSelector();
-      await refreshTripList();
-      fetchTripSettings();
+    let authBootHandled = false;
+
+    async function handleAuthenticatedSession(session) {
+      currentSession = session;
+      updateUserProfileUI();
       loadExchangeRates();
-      fetchMembers();
-      fetchItineraries();
-      fetchExpenses();
-      fetchTransfers();
-      fetchFunds();
-      fetchLogs();
-      setupRealtimeSubscription();
+
+      const savedTrip = localStorage.getItem('currentTrip');
+      if (savedTrip) currentTrip = savedTrip;
+
+      const unlocked = await refreshTripList();
+      if (unlocked.length === 0) {
+        openTripLobby();
+      } else {
+        setScreenState('app');
+        initTripSelector();
+        switchTrip(currentTrip);
+        setupRealtimeSubscription();
+      }
+    }
+
+    async function initApp() {
+      if (!supabaseClient) {
+        setScreenState('gate');
+        return;
+      }
+
+      // 檢查網址是否帶有 OAuth 錯誤訊息
+      const params = new URLSearchParams(window.location.search);
+      const errDesc = params.get('error_description') || params.get('error');
+      if (errDesc) {
+        const errBanner = document.getElementById('authErrorBanner');
+        if (errBanner) {
+          errBanner.textContent = '登入未完成：' + errDesc;
+          errBanner.classList.remove('hidden');
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') {
+          currentSession = null;
+          tripList = [];
+          currentTrip = '';
+          setScreenState('gate');
+          return;
+        }
+        if (session && (!currentSession || currentSession.user.id !== session.user.id)) {
+          authBootHandled = true;
+          handleAuthenticatedSession(session);
+        }
+      });
+
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        if (!authBootHandled) {
+          authBootHandled = true;
+          await handleAuthenticatedSession(session);
+        }
+      } else {
+        const hasAuthCallbackParams = window.location.hash.includes('access_token') || params.has('code');
+        if (!hasAuthCallbackParams) {
+          setScreenState('gate');
+        }
+      }
     }
 
     async function loadExchangeRates() {
@@ -1213,14 +1542,18 @@
 
     function initTripSelector() {
       const selector = document.getElementById('tripSelector');
+      if (!selector) return;
       selector.innerHTML = tripList.map(t => `
         <option value="${escapeHtml(t)}"${t === currentTrip ? ' selected' : ''}>${escapeHtml(t)}</option>
       `).join('');
-      document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
-      document.getElementById('tripNameInput').value = currentTrip;
+      if (currentTrip) {
+        document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
+        document.getElementById('tripNameInput').value = currentTrip;
+      }
     }
 
     function switchTrip(tripName) {
+      if (!tripName) return;
       currentTrip = tripName;
       localStorage.setItem('currentTrip', currentTrip);
       document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
@@ -1233,7 +1566,6 @@
       currentFunds = [];
       collapsedDays = {};
       currentLogs = [];
-      currentTripSettings = null;
       newExpenseDraftPhotos = [];
       renderDraftPhotos('newExpense');
 
@@ -1242,7 +1574,9 @@
       document.getElementById('logsContentScreen').classList.add('hidden');
       document.getElementById('logsPasswordInput').value = '';
 
-      fetchTripSettings();
+      if (supabaseClient && currentSession) {
+        supabaseClient.rpc('touch_trip_access', { p_trip_tag: currentTrip }).then();
+      }
       fetchMembers();
       fetchItineraries();
       fetchExpenses();
@@ -1253,6 +1587,7 @@
 
     function openNewTripModal() {
       document.getElementById('newTripNameInput').value = '';
+      document.getElementById('newTripAccessPwdInput').value = '';
       document.getElementById('newTripLogsPwdInput').value = '';
       document.getElementById('newTripDeletePwdInput').value = '';
       document.getElementById('newTripModal').classList.remove('hidden');
@@ -1263,7 +1598,9 @@
     }
 
     async function createNewTrip() {
+      if (!supabaseClient || !currentSession) return;
       const inputName = document.getElementById('newTripNameInput').value.trim();
+      const rawAccessPwd = document.getElementById('newTripAccessPwdInput').value.trim() || '1234';
       const rawLogsPwd = document.getElementById('newTripLogsPwdInput').value.trim() || '1234';
       const rawDeletePwd = document.getElementById('newTripDeletePwdInput').value.trim() || '1234';
 
@@ -1271,38 +1608,61 @@
         alert('請輸入有效的旅程名稱！');
         return;
       }
-      if (tripList.includes(inputName)) {
-        alert('此旅程名稱已存在！');
-        return;
-      }
 
-      const [logs_password_hash, delete_password_hash] = await Promise.all([
+      const [access_hash, logs_hash, delete_hash] = await Promise.all([
+        hashPassword(rawAccessPwd),
         hashPassword(rawLogsPwd),
         hashPassword(rawDeletePwd)
       ]);
 
-      tripList.push(inputName);
+      const { data, error } = await supabaseClient.rpc('create_trip_project', {
+        p_trip_tag: inputName,
+        p_access_hash: access_hash,
+        p_logs_hash: logs_hash,
+        p_delete_hash: delete_hash,
+        p_creator_name: getLineDisplayName()
+      });
+
+      if (error || !data || !data.ok) {
+        alert((error && error.message) || (data && data.error) || '建立新旅遊專案失敗！');
+        return;
+      }
+
+      if (!tripList.includes(inputName)) {
+        tripList.unshift(inputName);
+      }
       closeNewTripModal();
+      setScreenState('app');
       initTripSelector();
       switchTrip(inputName);
-      currentTripSettings = { trip_tag: inputName, logs_password_hash, delete_password_hash };
+      setupRealtimeSubscription();
       addLog(`建立新旅遊專案: ${inputName}`);
+    }
 
-      await Promise.all([
-        supabaseClient
-          .from('trip_settings')
-          .upsert([{ trip_tag: inputName, logs_password_hash, delete_password_hash }], { onConflict: 'trip_tag' }),
-        supabaseClient
-          .from('trip_members')
-          .insert([{ name: '新旅程夥伴', trip_tag: inputName }])
-      ]);
-
-      fetchTripSettings();
-      fetchMembers();
-      refreshTripList();
+    async function saveTripAccessPassword() {
+      if (!supabaseClient || !currentSession || !currentTrip) return;
+      const input = document.getElementById('updateAccessPwdInput');
+      const newPwd = input.value.trim();
+      if (!newPwd) {
+        alert('請輸入新的專案進入密碼！');
+        return;
+      }
+      const newHash = await hashPassword(newPwd);
+      const { data, error } = await supabaseClient.rpc('update_trip_access_password', {
+        p_trip_tag: currentTrip,
+        p_new_access_hash: newHash
+      });
+      if (error || !data || !data.ok) {
+        alert('更新密碼失敗：' + ((error && error.message) || (data && data.error) || '未知錯誤'));
+        return;
+      }
+      input.value = '';
+      addLog('更新專案進入查看密碼');
+      alert('✅ 專案進入密碼已更新成功！新加入的旅伴請使用新密碼進入。');
     }
 
     async function saveTripName() {
+      if (!supabaseClient || !currentSession || !currentTrip) return;
       const input = document.getElementById('tripNameInput');
       const newName = input.value.trim();
       if (!newName) {
@@ -1312,8 +1672,14 @@
       
       const oldName = currentTrip;
       if (newName === oldName) return;
-      if (tripList.includes(newName)) {
-        alert('此旅程名稱已存在！');
+
+      const { data, error } = await supabaseClient.rpc('rename_trip_project', {
+        p_old_tag: oldName,
+        p_new_tag: newName
+      });
+
+      if (error || !data || !data.ok) {
+        alert((error && error.message) || (data && data.error) || '重新命名失敗！');
         return;
       }
 
@@ -1321,21 +1687,6 @@
       currentTrip = newName;
       localStorage.setItem('currentTrip', currentTrip);
       document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
-      if (currentTripSettings && currentTripSettings.trip_tag === oldName) {
-        currentTripSettings = { ...currentTripSettings, trip_tag: newName };
-      }
-
-      if (supabaseClient) {
-        await Promise.allSettled([
-          supabaseClient.from('trip_settings').update({ trip_tag: newName }).eq('trip_tag', oldName),
-          supabaseClient.from('trip_members').update({ trip_tag: newName }).eq('trip_tag', oldName),
-          supabaseClient.from('trip_itinerary').update({ trip_tag: newName }).eq('trip_tag', oldName),
-          supabaseClient.from('trip_expenses').update({ trip_tag: newName }).eq('trip_tag', oldName),
-          supabaseClient.from('trip_transfers').update({ trip_tag: newName }).eq('trip_tag', oldName),
-          supabaseClient.from('trip_funds').update({ trip_tag: newName }).eq('trip_tag', oldName),
-          supabaseClient.from('trip_logs').update({ trip_tag: newName }).eq('trip_tag', oldName)
-        ]);
-      }
 
       addLog(`將專案重新命名為: ${newName}`, { op: 'rename_trip', old_name: oldName, new_name: newName });
       initTripSelector();
@@ -1352,48 +1703,35 @@
     }
 
     async function confirmDeleteCurrentTrip() {
+      if (!supabaseClient || !currentSession || !currentTrip) return;
       const pwd = document.getElementById('deleteTripPasswordInput').value;
-      if (!currentTripSettings || currentTripSettings.trip_tag !== currentTrip) {
-        await fetchTripSettings();
-      }
+      const targetTrip = currentTrip;
+      const deleteHash = await hashPassword(pwd);
 
-      let isValid = false;
-      if (currentTripSettings && currentTripSettings.delete_password_hash) {
-        const inputHash = await hashPassword(pwd);
-        isValid = (inputHash === currentTripSettings.delete_password_hash);
-      } else {
-        isValid = (pwd === '1234');
-      }
+      const { data, error } = await supabaseClient.rpc('delete_trip_project', {
+        p_trip_tag: targetTrip,
+        p_delete_hash: deleteHash
+      });
 
-      if (!isValid) {
-        alert('密碼錯誤！無法刪除專案');
+      if (error || !data || !data.ok) {
+        alert((error && error.message) || (data && data.error) || '密碼錯誤！無法刪除專案');
         document.getElementById('deleteTripPasswordInput').value = '';
         return;
       }
 
       closeDeleteTripPasswordModal();
-      const targetTrip = currentTrip;
-      addLog(`刪除旅遊專案: ${targetTrip}`);
-      
       tripList = tripList.filter(t => t !== targetTrip);
-      if (tripList.length === 0) tripList = ['預設旅程'];
-      
-      currentTrip = tripList[0];
-      localStorage.setItem('currentTrip', currentTrip);
-      initTripSelector();
-      switchTrip(currentTrip);
 
-      await Promise.allSettled([
-        supabaseClient.from('trip_settings').delete().eq('trip_tag', targetTrip),
-        supabaseClient.from('trip_members').delete().eq('trip_tag', targetTrip),
-        supabaseClient.from('trip_itinerary').delete().eq('trip_tag', targetTrip),
-        supabaseClient.from('trip_expenses').delete().eq('trip_tag', targetTrip),
-        supabaseClient.from('trip_transfers').delete().eq('trip_tag', targetTrip),
-        supabaseClient.from('trip_funds').delete().eq('trip_tag', targetTrip),
-        supabaseClient.from('trip_logs').delete().eq('trip_tag', targetTrip)
-      ]);
-      
-      refreshTripList();
+      if (tripList.length === 0) {
+        currentTrip = '';
+        localStorage.removeItem('currentTrip');
+        openTripLobby();
+      } else {
+        currentTrip = tripList[0];
+        localStorage.setItem('currentTrip', currentTrip);
+        initTripSelector();
+        switchTrip(currentTrip);
+      }
     }
 
     function convertToTWD(amount, currency) {
@@ -2845,7 +3183,7 @@
     }
 
     function setupRealtimeSubscription() {
-      if (!supabaseClient) return;
+      if (!supabaseClient || !currentSession) return;
 
       if (realtimeChannel) {
         supabaseClient.removeChannel(realtimeChannel);
@@ -2854,18 +3192,16 @@
 
       realtimeChannel = supabaseClient
         .channel('trip-room-multi-trips-123')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members' }, () => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_trip_access' }, () => {
           refreshTripList();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members' }, () => {
           fetchMembers();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_itinerary' }, () => fetchItineraries())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_expenses' }, () => fetchExpenses())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_transfers' }, () => fetchTransfers())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_funds' }, () => fetchFunds())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_settings' }, () => {
-          refreshTripList();
-          fetchTripSettings();
-        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_logs' }, () => fetchLogs())
         .subscribe((status) => {
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
