@@ -885,6 +885,9 @@
     let waitingServiceWorker = null;
     let lastResumeSyncAt = 0;
     let realtimeChannel = null;
+    let realtimeSubscribed = false;
+    let realtimeReconnectTimer = null;
+    let peerSyncFollowupTimer = null;
 
     // PWA Service Worker 註冊與更新偵測
     function registerServiceWorker() {
@@ -1330,10 +1333,15 @@
       if (!supabaseClient || !currentSession || !currentTrip) return;
       const actor = getLineDisplayName();
       const taggedAction = `[${actor}] ${actionText}`;
+      const activeTripAtCall = currentTrip;
       await supabaseClient
         .from('trip_logs')
-        .insert([{ trip_tag: currentTrip, action: taggedAction, payload: payloadObj }]);
+        .insert([{ trip_tag: activeTripAtCall, action: taggedAction, payload: payloadObj }]);
       fetchLogs();
+      notifyPeerSync('all', { trip_tag: activeTripAtCall });
+      setTimeout(() => {
+        notifyPeerSync('all', { trip_tag: activeTripAtCall });
+      }, 450);
     }
 
     async function hashPassword(pwd) {
@@ -1538,6 +1546,7 @@
       if (!error) {
         currentLogs = [];
         renderLogs();
+        notifyPeerSync('trip_logs');
       } else {
         alert('清除紀錄失敗，請檢查權限。');
       }
@@ -1623,6 +1632,10 @@
       }
     });
 
+    window.addEventListener('online', () => {
+      handleAppResume();
+    });
+
     let authBootHandled = false;
 
     async function proceedAfterAuthenticated(session) {
@@ -1645,6 +1658,9 @@
 
     async function handleAuthenticatedSession(session) {
       currentSession = session;
+      if (session && session.access_token && supabaseClient && supabaseClient.realtime) {
+        supabaseClient.realtime.setAuth(session.access_token);
+      }
 
       // 若此瀏覽器分頁是幫主畫面 PWA 代為完成 LINE App 授權，加密回傳 Token 並提示切回 PWA
       let pwaCb = null;
@@ -1703,15 +1719,27 @@
 
       supabaseClient.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {
+          if (realtimeChannel && supabaseClient) {
+            realtimeSubscribed = false;
+            supabaseClient.removeChannel(realtimeChannel);
+            realtimeChannel = null;
+          }
           currentSession = null;
           tripList = [];
           currentTrip = '';
           setScreenState('gate');
           return;
         }
-        if (session && (!currentSession || currentSession.user.id !== session.user.id)) {
-          authBootHandled = true;
-          handleAuthenticatedSession(session);
+        if (session) {
+          const isNewUser = !currentSession || currentSession.user.id !== session.user.id;
+          currentSession = session;
+          if (session.access_token && supabaseClient.realtime) {
+            supabaseClient.realtime.setAuth(session.access_token);
+          }
+          if (isNewUser) {
+            authBootHandled = true;
+            handleAuthenticatedSession(session);
+          }
         }
       });
 
@@ -1948,6 +1976,7 @@
       document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
 
       addLog(`將專案重新命名為: ${newName}`, { op: 'rename_trip', old_name: oldName, new_name: newName });
+      notifyPeerSync('rename_trip', { trip_tag: newName, old_trip_tag: oldName });
       initTripSelector();
       alert('旅行名稱已重新命名成功！');
     }
@@ -1979,6 +2008,7 @@
       }
 
       closeDeleteTripPasswordModal();
+      notifyPeerSync('delete_trip', { trip_tag: targetTrip });
       tripList = tripList.filter(t => t !== targetTrip);
 
       if (tripList.length === 0) {
@@ -3441,18 +3471,93 @@
       document.getElementById('totalFundBalance').textContent = `NT$ ${Math.round(balance).toLocaleString()}`;
     }
 
+    function syncCurrentTripTables() {
+      if (!supabaseClient || !currentSession || !currentTrip) return;
+      fetchMembers();
+      fetchItineraries();
+      fetchExpenses();
+      fetchTransfers();
+      fetchFunds();
+      fetchLogs();
+    }
+
+    function notifyPeerSync(scope = 'all', extra = {}) {
+      if (!realtimeChannel || !realtimeSubscribed) return;
+      const targetTripTag = extra.trip_tag || currentTrip;
+      if (!targetTripTag) return;
+      try {
+        realtimeChannel.send({
+          type: 'broadcast',
+          event: 'trip_sync',
+          payload: {
+            trip_tag: targetTripTag,
+            scope,
+            ...extra
+          }
+        });
+      } catch (e) {
+        console.warn('即時廣播通知略過:', e);
+      }
+    }
+
+    function handlePeerSyncBroadcast(payload) {
+      if (!payload || !currentSession) return;
+      if (
+        payload.scope === 'rename_trip' ||
+        payload.scope === 'delete_trip' ||
+        (payload.old_trip_tag && payload.old_trip_tag === currentTrip)
+      ) {
+        syncAllData();
+        return;
+      }
+      if (!currentTrip) return;
+      if (!payload.trip_tag || payload.trip_tag === currentTrip) {
+        if (payload.scope === 'trip_logs') {
+          fetchLogs();
+          return;
+        }
+        syncCurrentTripTables();
+        if (peerSyncFollowupTimer) clearTimeout(peerSyncFollowupTimer);
+        peerSyncFollowupTimer = setTimeout(() => {
+          peerSyncFollowupTimer = null;
+          syncCurrentTripTables();
+        }, 500);
+      }
+    }
+
     function setupRealtimeSubscription() {
       if (!supabaseClient || !currentSession) return;
 
+      if (realtimeReconnectTimer) {
+        clearTimeout(realtimeReconnectTimer);
+        realtimeReconnectTimer = null;
+      }
+
+      if (currentSession.access_token && supabaseClient.realtime) {
+        supabaseClient.realtime.setAuth(currentSession.access_token);
+      }
+
       if (realtimeChannel) {
+        realtimeSubscribed = false;
         supabaseClient.removeChannel(realtimeChannel);
         realtimeChannel = null;
       }
 
-      realtimeChannel = supabaseClient
-        .channel('trip-room-multi-trips-123')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_trip_access' }, () => {
-          refreshTripList();
+      const channel = supabaseClient
+        .channel('trip-room-multi-trips-123', {
+          config: { broadcast: { self: false } }
+        })
+        .on('broadcast', { event: 'trip_sync' }, ({ payload }) => {
+          handlePeerSyncBroadcast(payload);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_trip_access' }, async () => {
+          const prevTrip = currentTrip;
+          const list = await refreshTripList();
+          if (list.length === 0) {
+            openTripLobby();
+          } else if (prevTrip !== currentTrip) {
+            switchTrip(currentTrip);
+          }
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members' }, () => {
           fetchMembers();
@@ -3462,15 +3567,23 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_transfers' }, () => fetchTransfers())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_funds' }, () => fetchFunds())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_logs' }, () => fetchLogs())
-        .subscribe((status) => {
+        .subscribe((status, err) => {
+          if (channel !== realtimeChannel) return;
+          realtimeSubscribed = (status === 'SUBSCRIBED');
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            setTimeout(() => {
-              if (document.visibilityState === 'visible') {
-                setupRealtimeSubscription();
-              }
-            }, 1500);
+            console.warn('Realtime 頻道連線異常，準備自動重連:', status, err || '');
+            if (!realtimeReconnectTimer) {
+              realtimeReconnectTimer = setTimeout(() => {
+                realtimeReconnectTimer = null;
+                if (document.visibilityState === 'visible' && currentSession) {
+                  setupRealtimeSubscription();
+                }
+              }, 2000);
+            }
           }
         });
+
+      realtimeChannel = channel;
     }
 
     function escapeHtml(str) {
