@@ -199,6 +199,7 @@
             <option value="transfer">💸 提前轉帳</option>
             <option value="settlement">📊 帳務清算</option>
             <option value="fund">🪙 公費管理</option>
+            <option value="notes">📝 記事本</option>
             <option value="personal">👤 個人消費表單</option>
             <option value="member">👥 成員管理</option>
             <option value="logs">📜 操作紀錄</option>
@@ -755,6 +756,82 @@
       </div>
     </div>
 
+    <!-- 區塊 5.5：記事本 -->
+    <div id="notesSection" class="space-y-6 hidden">
+      <div class="bg-teal-50/70 p-4 rounded-xl border border-teal-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-teal-950 text-sm sm:text-base">📝 新增共用記事 / 備忘錄</h3>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 cursor-pointer select-none bg-white px-2.5 py-1 rounded-lg border border-teal-200">
+            <input type="checkbox" id="newNotePinned" class="rounded text-teal-600 focus:ring-teal-500">
+            <span>📌 置頂記事</span>
+          </label>
+        </div>
+
+        <input type="text" id="newNoteTitle" placeholder="標題 (選填，例: ✈️ 航班資訊 / 🛍️ 必買清單 / 🧳 行前準備)" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+
+        <textarea id="newNoteContent" placeholder="輸入記事內容（支援多行換行，貼上 https:// 網址可自動變成點擊連結）..." class="w-full p-2.5 border rounded-lg bg-white text-sm h-28 leading-relaxed"></textarea>
+
+        <div class="bg-white p-3 rounded-lg border border-teal-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-teal-900">📷 附加圖片 / 憑證截圖 (選填，自動壓縮)：</span>
+            <label class="cursor-pointer bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 px-3 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1">
+              <span>＋ 選擇照片</span>
+              <input type="file" id="newNotePhotoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesUpload(this, 'newNote')">
+            </label>
+          </div>
+          <div id="newNoteUploadStatus" class="hidden text-xs text-teal-700 font-medium">⏳ 照片壓縮上傳中，請稍候...</div>
+          <div id="newNotePhotoPreview" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <button onclick="addNote()" class="w-full bg-teal-600 text-white py-3 rounded-lg font-medium hover:bg-teal-700 transition text-sm sm:text-base shadow-xs">儲存這則記事</button>
+      </div>
+
+      <!-- 編輯記事 Modal -->
+      <div id="editNoteModal" onclick="if(event.target.id==='editNoteModal') closeEditNoteModal()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-teal-950 text-base">✏️ 編輯記事</h3>
+            <button onclick="closeEditNoteModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+          </div>
+          <input type="hidden" id="editNoteId">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-gray-700">標題 (選填)：</label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 cursor-pointer select-none bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
+                <input type="checkbox" id="editNotePinned" class="rounded text-teal-600 focus:ring-teal-500">
+                <span>📌 置頂記事</span>
+              </label>
+            </div>
+            <input type="text" id="editNoteTitle" placeholder="標題 (可留空)" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">記事內容：</label>
+              <textarea id="editNoteContent" placeholder="輸入記事內容..." class="w-full p-2.5 border rounded-lg bg-white text-sm h-36 leading-relaxed"></textarea>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-gray-700">📷 附加圖片 / 截圖 (選填)：</span>
+                <label class="cursor-pointer bg-white border border-teal-300 text-teal-800 hover:bg-teal-50 px-3 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1">
+                  <span>＋ 新增照片</span>
+                  <input type="file" id="editNotePhotoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesUpload(this, 'editNote')">
+                </label>
+              </div>
+              <div id="editNoteUploadStatus" class="hidden text-xs text-teal-700 font-medium">⏳ 照片壓縮上傳中，請稍候...</div>
+              <div id="editNotePhotoPreview" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeEditNoteModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+            <button onclick="updateNote()" class="bg-teal-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-teal-700">確認儲存</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-base sm:text-lg font-bold mb-3">📌 專案記事清單</h2>
+        <div id="notesList" class="space-y-3"></div>
+      </div>
+    </div>
+
     <!-- 區塊 6：個人消費表單 -->
     <div id="personalSection" class="space-y-6 hidden">
       <div class="bg-sky-50 p-4 rounded-xl border border-sky-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -1043,12 +1120,15 @@
     let currentItineraries = [];
     let currentStays = [];
     let currentFunds = [];
+    let currentNotes = [];
     let currentLogs = [];
     let collapsedDays = {}; 
     let activityDraftPhotos = [];
     let stayDraftPhotos = [];
     let newExpenseDraftPhotos = [];
     let editExpenseDraftPhotos = [];
+    let newNoteDraftPhotos = [];
+    let editNoteDraftPhotos = [];
     let uploadingPhotoCount = 0;
 
     let tripList = [];
@@ -1782,6 +1862,7 @@
       else if (targetTable === 'trip_stays') fetchStays();
       else if (targetTable === 'trip_expenses') fetchExpenses();
       else if (targetTable === 'trip_funds') fetchFunds();
+      else if (targetTable === 'trip_notes') fetchNotes();
       else if (targetTable === 'trip_transfers') fetchTransfers();
       else if (targetTable === 'trip_members') {
         fetchMembers();
@@ -1863,6 +1944,7 @@
         fetchExpenses(),
         fetchTransfers(),
         fetchFunds(),
+        fetchNotes(),
         isLogsUnlocked ? fetchLogs() : Promise.resolve()
       ]);
     }
@@ -2151,12 +2233,17 @@
       currentItineraries = [];
       currentStays = [];
       currentFunds = [];
+      currentNotes = [];
       collapsedDays = {};
       currentLogs = [];
       newExpenseDraftPhotos = [];
       stayDraftPhotos = [];
+      newNoteDraftPhotos = [];
+      editNoteDraftPhotos = [];
       renderDraftPhotos('newExpense');
       renderDraftPhotos('stay');
+      renderDraftPhotos('newNote');
+      renderDraftPhotos('editNote');
 
       renderMembers([]);
       updateDropdowns([]);
@@ -2164,6 +2251,7 @@
       renderExpenses([]);
       renderTransfers([]);
       renderFunds([]);
+      renderNotes([]);
       calculateSettlement([], [], []);
 
       if (isSuperAdmin) {
@@ -2187,6 +2275,7 @@
       fetchExpenses();
       fetchTransfers();
       fetchFunds();
+      fetchNotes();
       fetchLogs();
     }
 
@@ -2478,7 +2567,7 @@
 
     function switchTab(tab) {
       if (!tab) return;
-      const sections = ['memberSection', 'itinerarySection', 'expenseSection', 'transferSection', 'settlementSection', 'fundSection', 'personalSection', 'logsSection', 'settingsSection'];
+      const sections = ['memberSection', 'itinerarySection', 'expenseSection', 'transferSection', 'settlementSection', 'fundSection', 'notesSection', 'personalSection', 'logsSection', 'settingsSection'];
       sections.forEach(s => {
         const el = document.getElementById(s);
         if (el) el.classList.add('hidden');
@@ -2489,6 +2578,7 @@
       else if (tab === 'transfer') document.getElementById('transferSection').classList.remove('hidden');
       else if (tab === 'settlement') document.getElementById('settlementSection').classList.remove('hidden');
       else if (tab === 'fund') document.getElementById('fundSection').classList.remove('hidden');
+      else if (tab === 'notes') document.getElementById('notesSection').classList.remove('hidden');
       else if (tab === 'personal') document.getElementById('personalSection').classList.remove('hidden');
       else if (tab === 'member') document.getElementById('memberSection').classList.remove('hidden');
       else if (tab === 'logs') document.getElementById('logsSection').classList.remove('hidden');
@@ -4607,6 +4697,250 @@
       document.getElementById('totalFundBalance').textContent = `NT$ ${Math.round(balance).toLocaleString()}`;
     }
 
+    // --- 旅遊記事本邏輯 ---
+    function sortNotesList(items) {
+      return [...(items || [])].sort((a, b) => {
+        if (Boolean(a.is_pinned) !== Boolean(b.is_pinned)) {
+          return a.is_pinned ? -1 : 1;
+        }
+        const tA = a.updated_at ? new Date(a.updated_at).getTime() : 0;
+        const tB = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+        if (tA !== tB) return tB - tA;
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+      });
+    }
+
+    async function fetchNotes() {
+      if (!supabaseClient || !currentTrip) return;
+      const targetTrip = currentTrip;
+      const { data, error } = await supabaseClient
+        .from('trip_notes')
+        .select('*')
+        .eq('trip_tag', targetTrip)
+        .order('is_pinned', { ascending: false })
+        .order('updated_at', { ascending: false })
+        .order('id', { ascending: false });
+      if (!error && targetTrip === currentTrip) {
+        currentNotes = sortNotesList(data || []);
+        renderNotes(currentNotes);
+      }
+    }
+
+    async function addNote() {
+      if (uploadingPhotoCount > 0) {
+        alert('照片尚在上傳中，請稍候再儲存！');
+        return;
+      }
+      const title = document.getElementById('newNoteTitle').value.trim();
+      const content = document.getElementById('newNoteContent').value.trim();
+      const is_pinned = document.getElementById('newNotePinned').checked;
+      const photos = [...newNoteDraftPhotos];
+
+      if (!title && !content && photos.length === 0) {
+        alert('請填寫記事內容（或標題 / 照片）！');
+        return;
+      }
+
+      const author = getLineDisplayName();
+      const nowIso = new Date().toISOString();
+      const labelForLog = title || content.slice(0, 20) || '圖片記事';
+
+      document.getElementById('newNoteTitle').value = '';
+      document.getElementById('newNoteContent').value = '';
+      document.getElementById('newNotePinned').checked = false;
+      newNoteDraftPhotos = [];
+      renderDraftPhotos('newNote');
+
+      const tempId = 'temp_note_' + Date.now();
+      const tempNote = {
+        id: tempId,
+        trip_tag: currentTrip,
+        title,
+        content,
+        is_pinned,
+        author,
+        photos,
+        updated_at: nowIso,
+        created_at: nowIso
+      };
+      currentNotes = sortNotesList([tempNote, ...currentNotes]);
+      renderNotes(currentNotes);
+      addLog(`新增記事: ${labelForLog}`);
+
+      const { data, error } = await supabaseClient
+        .from('trip_notes')
+        .insert([{
+          trip_tag: currentTrip,
+          title,
+          content,
+          is_pinned,
+          author,
+          photos,
+          updated_at: nowIso
+        }])
+        .select();
+
+      if (!error && data && data[0]) {
+        const idx = currentNotes.findIndex(n => String(n.id) === String(tempId));
+        if (idx !== -1) currentNotes[idx] = data[0];
+        currentNotes = sortNotesList(currentNotes);
+        renderNotes(currentNotes);
+      }
+    }
+
+    function openEditNoteModal(noteId) {
+      const target = currentNotes.find(n => String(n.id) === String(noteId));
+      if (!target) return;
+      document.getElementById('editNoteId').value = target.id;
+      document.getElementById('editNoteTitle').value = target.title || '';
+      document.getElementById('editNoteContent').value = target.content || '';
+      document.getElementById('editNotePinned').checked = Boolean(target.is_pinned);
+      editNoteDraftPhotos = [...normalizePhotosArray(target.photos)];
+      renderDraftPhotos('editNote');
+      document.getElementById('editNoteModal').classList.remove('hidden');
+    }
+
+    function closeEditNoteModal() {
+      document.getElementById('editNoteModal').classList.add('hidden');
+    }
+
+    async function updateNote() {
+      if (uploadingPhotoCount > 0) {
+        alert('照片尚在上傳中，請稍候再儲存！');
+        return;
+      }
+      const id = document.getElementById('editNoteId').value;
+      const title = document.getElementById('editNoteTitle').value.trim();
+      const content = document.getElementById('editNoteContent').value.trim();
+      const is_pinned = document.getElementById('editNotePinned').checked;
+      const photos = [...editNoteDraftPhotos];
+
+      if (!title && !content && photos.length === 0) {
+        alert('記事內容不能全部空白！');
+        return;
+      }
+
+      closeEditNoteModal();
+      const existing = currentNotes.find(n => String(n.id) === String(id));
+      const beforeSnapshot = existing ? { ...existing } : null;
+      const author = getLineDisplayName();
+      const updated_at = new Date().toISOString();
+      const labelForLog = title || content.slice(0, 20) || '圖片記事';
+
+      addLog(
+        `修改記事: ${labelForLog}`,
+        beforeSnapshot ? { op: 'update', table: 'trip_notes', id: existing.id, data: beforeSnapshot } : null
+      );
+
+      if (existing) {
+        existing.title = title;
+        existing.content = content;
+        existing.is_pinned = is_pinned;
+        existing.author = author;
+        existing.photos = photos;
+        existing.updated_at = updated_at;
+        currentNotes = sortNotesList(currentNotes);
+        renderNotes(currentNotes);
+      }
+
+      await supabaseClient
+        .from('trip_notes')
+        .update({ title, content, is_pinned, author, photos, updated_at })
+        .eq('id', id);
+    }
+
+    async function togglePinNote(noteId) {
+      const target = currentNotes.find(n => String(n.id) === String(noteId));
+      if (!target) return;
+      const nextPinned = !Boolean(target.is_pinned);
+      const updated_at = new Date().toISOString();
+      target.is_pinned = nextPinned;
+      target.updated_at = updated_at;
+      currentNotes = sortNotesList(currentNotes);
+      renderNotes(currentNotes);
+
+      const labelForLog = target.title || String(target.content || '').slice(0, 20) || '記事';
+      addLog(`${nextPinned ? '置頂' : '取消置頂'}記事: ${labelForLog}`);
+
+      await supabaseClient
+        .from('trip_notes')
+        .update({ is_pinned: nextPinned, updated_at })
+        .eq('id', noteId);
+    }
+
+    async function deleteNote(noteId) {
+      const target = currentNotes.find(n => String(n.id) === String(noteId));
+      if (!target) return;
+      const label = target.title || String(target.content || '').slice(0, 20) || '這則記事';
+      if (!confirm(`確定要刪除「${label}」嗎？`)) return;
+
+      currentNotes = currentNotes.filter(n => String(n.id) !== String(noteId));
+      renderNotes(currentNotes);
+      addLog(`刪除記事: ${label}`, { table: 'trip_notes', data: target });
+
+      await supabaseClient.from('trip_notes').delete().eq('id', noteId);
+    }
+
+    async function copyNoteText(noteId, btnEl) {
+      const target = currentNotes.find(n => String(n.id) === String(noteId));
+      if (!target) return;
+      const fullText = [target.title, target.content].filter(Boolean).join('\n');
+      if (!fullText) return;
+      try {
+        await navigator.clipboard.writeText(fullText);
+        if (btnEl) {
+          const oldText = btnEl.textContent;
+          btnEl.textContent = '已複製 ✓';
+          setTimeout(() => { btnEl.textContent = oldText; }, 1400);
+        }
+      } catch (e) {
+        alert('複製失敗，請手動選取文字複製');
+      }
+    }
+
+    function renderNotes(items) {
+      const list = document.getElementById('notesList');
+      if (!list) return;
+      if (!items || items.length === 0) {
+        list.innerHTML = `<p class="text-gray-400 text-center py-6 text-sm bg-gray-50 rounded-xl border">目前尚無記事，可在上方記錄航班、必買清單、行前準備或注意事項！</p>`;
+        return;
+      }
+
+      list.innerHTML = items.map(n => {
+        const isPinned = Boolean(n.is_pinned);
+        const timeStr = n.updated_at ? new Date(n.updated_at).toLocaleString() : '';
+        const cardStyle = isPinned
+          ? 'bg-teal-50/50 border-teal-300 ring-1 ring-teal-100'
+          : 'bg-white border-gray-200';
+        const pinBadge = isPinned
+          ? `<span class="text-[10px] sm:text-xs bg-teal-600 text-white px-2 py-0.5 rounded-full font-bold">📌 置頂</span>`
+          : '';
+        const hasCopyableText = Boolean((n.title || '').trim() || (n.content || '').trim());
+
+        return `
+          <div class="p-4 rounded-xl border ${cardStyle} shadow-xs space-y-2.5">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-2">
+              <div class="flex items-center gap-2 flex-wrap min-w-0">
+                ${pinBadge}
+                <h4 class="font-bold text-gray-900 text-sm sm:text-base break-all">${escapeHtml(n.title || '📝 旅遊記事')}</h4>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap self-end sm:self-center shrink-0">
+                <button onclick="togglePinNote('${n.id}')" class="text-xs px-2.5 py-1 rounded-lg border ${isPinned ? 'bg-teal-100 text-teal-900 border-teal-300 font-bold' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'} transition">${isPinned ? '取消置頂' : '📌 置頂'}</button>
+                ${hasCopyableText ? `<button onclick="copyNoteText('${n.id}', this)" class="text-xs px-2.5 py-1 rounded-lg border bg-white text-gray-600 border-gray-200 hover:bg-gray-50 transition">📋 複製</button>` : ''}
+                <button onclick="openEditNoteModal('${n.id}')" class="text-xs px-2.5 py-1 rounded-lg border bg-white text-blue-600 border-blue-200 hover:bg-blue-50 transition">編輯</button>
+                <button onclick="deleteNote('${n.id}')" class="text-xs px-2.5 py-1 rounded-lg border bg-white text-red-500 border-red-200 hover:bg-red-50 transition">刪除</button>
+              </div>
+            </div>
+            ${n.content ? `<div class="text-xs sm:text-sm text-gray-700 whitespace-pre-wrap break-words leading-relaxed">${formatNoteWithLinks(n.content)}</div>` : ''}
+            ${renderCardPhotosHtml(n.photos)}
+            <div class="text-[11px] text-gray-400 pt-0.5">
+              ${n.author ? `最後編輯：${escapeHtml(n.author)} · ` : ''}${escapeHtml(timeStr)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function syncCurrentTripTables() {
       if (!supabaseClient || !currentSession || !currentTrip) return;
       fetchMembers();
@@ -4615,6 +4949,7 @@
       fetchExpenses();
       fetchTransfers();
       fetchFunds();
+      fetchNotes();
       fetchLogs();
     }
 
@@ -4704,6 +5039,7 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_expenses' }, () => fetchExpenses())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_transfers' }, () => fetchTransfers())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_funds' }, () => fetchFunds())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_notes' }, () => fetchNotes())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_logs' }, () => fetchLogs())
         .subscribe((status, err) => {
           if (channel !== realtimeChannel) return;
@@ -4767,6 +5103,8 @@
       if (context === 'stay') return stayDraftPhotos;
       if (context === 'newExpense') return newExpenseDraftPhotos;
       if (context === 'editExpense') return editExpenseDraftPhotos;
+      if (context === 'newNote') return newNoteDraftPhotos;
+      if (context === 'editNote') return editNoteDraftPhotos;
       return [];
     }
 
@@ -4775,6 +5113,8 @@
       else if (context === 'stay') stayDraftPhotos = nextArr;
       else if (context === 'newExpense') newExpenseDraftPhotos = nextArr;
       else if (context === 'editExpense') editExpenseDraftPhotos = nextArr;
+      else if (context === 'newNote') newNoteDraftPhotos = nextArr;
+      else if (context === 'editNote') editNoteDraftPhotos = nextArr;
     }
 
     function renderDraftPhotos(context) {
@@ -4782,7 +5122,9 @@
         activity: 'activityPhotoPreview',
         stay: 'stayPhotoPreview',
         newExpense: 'newExpensePhotoPreview',
-        editExpense: 'editExpensePhotoPreview'
+        editExpense: 'editExpensePhotoPreview',
+        newNote: 'newNotePhotoPreview',
+        editNote: 'editNotePhotoPreview'
       };
       const container = document.getElementById(mapIds[context]);
       if (!container) return;
@@ -4851,6 +5193,11 @@
           closeAdminModal();
           return;
         }
+        const editNoteModal = document.getElementById('editNoteModal');
+        if (editNoteModal && !editNoteModal.classList.contains('hidden')) {
+          closeEditNoteModal();
+          return;
+        }
         closePhotoLightbox();
         closeTripLobbyModal();
       }
@@ -4913,7 +5260,9 @@
         activity: 'activityUploadStatus',
         stay: 'stayUploadStatus',
         newExpense: 'newExpenseUploadStatus',
-        editExpense: 'editExpenseUploadStatus'
+        editExpense: 'editExpenseUploadStatus',
+        newNote: 'newNoteUploadStatus',
+        editNote: 'editNoteUploadStatus'
       };
       const statusEl = document.getElementById(statusIds[context]);
       uploadingPhotoCount += files.length;
@@ -4926,7 +5275,9 @@
             alert(`圖片「${file.name}」壓縮後仍超過 5MB，已略過。`);
             continue;
           }
-          const folder = (context === 'activity' || context === 'stay') ? 'itinerary' : 'expenses';
+          const folder = (context === 'activity' || context === 'stay')
+            ? 'itinerary'
+            : ((context === 'newNote' || context === 'editNote') ? 'notes' : 'expenses');
           const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
           const { error } = await supabaseClient.storage
