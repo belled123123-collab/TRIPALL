@@ -824,32 +824,56 @@
 
     <!-- 區塊 5.5：記事本 -->
     <div id="notesSection" class="space-y-6 hidden">
-      <div class="bg-teal-50/70 p-4 rounded-xl border border-teal-200 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-bold text-teal-950 text-sm sm:text-base">📝 新增共用記事 / 備忘錄</h3>
-          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 cursor-pointer select-none bg-white px-2.5 py-1 rounded-lg border border-teal-200">
-            <input type="checkbox" id="newNotePinned" class="rounded text-teal-600 focus:ring-teal-500">
-            <span>📌 置頂記事</span>
-          </label>
+      <div class="bg-teal-50/70 p-4 rounded-xl border border-teal-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h2 class="font-bold text-teal-950 text-base sm:text-lg">📝 專案共用記事本</h2>
+          <p class="text-xs text-teal-800 mt-0.5">記錄航班、必買清單、行前準備或注意事項，支援置頂與圖片。</p>
         </div>
+        <button onclick="openAddNoteModal()" class="w-full sm:w-auto bg-teal-600 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl font-bold hover:bg-teal-700 transition flex items-center justify-center gap-1 shadow-xs shrink-0">
+          <span>➕</span> 新增記事
+        </button>
+      </div>
 
-        <input type="text" id="newNoteTitle" placeholder="標題 (選填，例: ✈️ 航班資訊 / 🛍️ 必買清單 / 🧳 行前準備)" class="w-full p-2.5 border rounded-lg bg-white text-sm">
-
-        <textarea id="newNoteContent" placeholder="輸入記事內容（支援多行換行，貼上 https:// 網址可自動變成點擊連結）..." class="w-full p-2.5 border rounded-lg bg-white text-sm h-28 leading-relaxed"></textarea>
-
-        <div class="bg-white p-3 rounded-lg border border-teal-200 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-teal-900">📷 附加圖片 / 憑證截圖 (選填，自動壓縮)：</span>
-            <label class="cursor-pointer bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 px-3 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1">
-              <span>＋ 選擇照片</span>
-              <input type="file" id="newNotePhotoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesUpload(this, 'newNote')">
-            </label>
+      <!-- 新增記事 Modal -->
+      <div id="addNoteModal" onclick="if(event.target.id==='addNoteModal') closeAddNoteModal()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-teal-950 text-base">📝 新增共用記事 / 備忘錄</h3>
+            <button onclick="closeAddNoteModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
           </div>
-          <div id="newNoteUploadStatus" class="hidden text-xs text-teal-700 font-medium">⏳ 照片壓縮上傳中，請稍候...</div>
-          <div id="newNotePhotoPreview" class="flex flex-wrap gap-2"></div>
-        </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-gray-700">標題 (選填)：</label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 cursor-pointer select-none bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
+                <input type="checkbox" id="newNotePinned" class="rounded text-teal-600 focus:ring-teal-500">
+                <span>📌 置頂記事</span>
+              </label>
+            </div>
 
-        <button onclick="addNote()" class="w-full bg-teal-600 text-white py-3 rounded-lg font-medium hover:bg-teal-700 transition text-sm sm:text-base shadow-xs">儲存這則記事</button>
+            <input type="text" id="newNoteTitle" placeholder="標題 (選填，例: ✈️ 航班資訊 / 🛍️ 必買清單 / 🧳 行前準備)" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">記事內容：</label>
+              <textarea id="newNoteContent" placeholder="輸入記事內容（支援多行換行，貼上 https:// 網址可自動變成點擊連結）..." class="w-full p-2.5 border rounded-lg bg-white text-sm h-32 leading-relaxed"></textarea>
+            </div>
+
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-gray-700">📷 附加圖片 / 憑證截圖 (選填，自動壓縮)：</span>
+                <label class="cursor-pointer bg-white border border-teal-300 text-teal-800 hover:bg-teal-50 px-3 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1">
+                  <span>＋ 選擇照片</span>
+                  <input type="file" id="newNotePhotoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesUpload(this, 'newNote')">
+                </label>
+              </div>
+              <div id="newNoteUploadStatus" class="hidden text-xs text-teal-700 font-medium">⏳ 照片壓縮上傳中，請稍候...</div>
+              <div id="newNotePhotoPreview" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeAddNoteModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+            <button onclick="addNote()" class="bg-teal-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-teal-700">儲存這則記事</button>
+          </div>
+        </div>
       </div>
 
       <!-- 編輯記事 Modal -->
@@ -1221,6 +1245,7 @@
     let currentTrip = '';
     let currentSession = null;
     let isSuperAdmin = false;
+    let canManageMembers = false;
     let adminInspectTrip = '';
     let adminDashboardData = null;
     let isLogsUnlocked = false;
@@ -2967,13 +2992,43 @@
     async function fetchMembers() {
       if (!supabaseClient || !currentTrip) return;
       const targetTrip = currentTrip;
-      const { data, error } = await supabaseClient.from('trip_members').select('*').eq('trip_tag', targetTrip).order('id', { ascending: true });
-      if (!error && targetTrip === currentTrip) {
-        currentMembers = data || [];
+      const [membersRes, permRes] = await Promise.all([
+        supabaseClient.from('trip_members').select('*').eq('trip_tag', targetTrip).order('id', { ascending: true }),
+        supabaseClient.rpc('can_manage_trip_members', { p_trip_tag: targetTrip })
+      ]);
+      if (targetTrip !== currentTrip) return;
+      canManageMembers = Boolean(isSuperAdmin || (!permRes.error && permRes.data === true));
+      if (!membersRes.error) {
+        currentMembers = membersRes.data || [];
         renderMembers(currentMembers);
         updateDropdowns(currentMembers);
         calculateSettlement(currentExpenses, currentTransfers, currentMembers);
       }
+    }
+
+    async function renameMemberPrompt(id, oldName) {
+      if (!supabaseClient || (!canManageMembers && !isSuperAdmin)) {
+        alert('只有最高管理員或專案建立者可以修改成員名字！');
+        return;
+      }
+      const nextName = prompt(`請輸入「${oldName}」的新名字：`, oldName);
+      if (nextName === null) return;
+      const trimmed = nextName.trim();
+      if (!trimmed || trimmed === oldName) return;
+
+      const { data, error } = await supabaseClient.rpc('rename_trip_member', {
+        p_member_id: Number(id),
+        p_new_name: trimmed
+      });
+
+      if (error || !data || !data.ok) {
+        alert('修改失敗：' + ((error && error.message) || (data && data.error) || '未知錯誤'));
+        return;
+      }
+
+      addLog(`修改成員名字: ${oldName} -> ${trimmed}`);
+      syncCurrentTripTables();
+      notifyPeerSync('all');
     }
 
     function openAddMemberModal() {
@@ -3029,12 +3084,19 @@
         container.innerHTML = `<p class="text-gray-400 py-4 text-sm">尚未新增成員，請在上方輸入夥伴名字</p>`;
         return;
       }
-      container.innerHTML = members.map(m => `
-        <span class="inline-flex items-center gap-2 bg-white border border-indigo-200 text-indigo-700 px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm">
-          ${escapeHtml(m.name)}
-          <button onclick="deleteMember('${m.id}')" class="text-red-400 hover:text-red-600 font-bold px-1">&times;</button>
-        </span>
-      `).join('');
+      const allowRename = Boolean(canManageMembers || isSuperAdmin);
+      container.innerHTML = members.map(m => {
+        const renameBtn = allowRename
+          ? `<button data-id="${m.id}" data-name="${escapeHtml(m.name)}" onclick="renameMemberPrompt(this.dataset.id, this.dataset.name)" title="修改成員名字" class="text-xs text-blue-500 hover:text-blue-700 px-1 transition">✏️</button>`
+          : '';
+        return `
+          <span class="inline-flex items-center gap-1.5 bg-white border border-indigo-200 text-indigo-700 px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm">
+            <span>${escapeHtml(m.name)}</span>
+            ${renameBtn}
+            <button onclick="deleteMember('${m.id}')" class="text-red-400 hover:text-red-600 font-bold px-1">&times;</button>
+          </span>
+        `;
+      }).join('');
     }
 
     function updateDropdowns(members) {
@@ -4875,6 +4937,19 @@
       }
     }
 
+    function openAddNoteModal() {
+      document.getElementById('newNoteTitle').value = '';
+      document.getElementById('newNoteContent').value = '';
+      document.getElementById('newNotePinned').checked = false;
+      newNoteDraftPhotos = [];
+      renderDraftPhotos('newNote');
+      document.getElementById('addNoteModal').classList.remove('hidden');
+    }
+
+    function closeAddNoteModal() {
+      document.getElementById('addNoteModal').classList.add('hidden');
+    }
+
     async function addNote() {
       if (uploadingPhotoCount > 0) {
         alert('照片尚在上傳中，請稍候再儲存！');
@@ -4890,6 +4965,7 @@
         return;
       }
 
+      closeAddNoteModal();
       const author = getLineDisplayName();
       const nowIso = new Date().toISOString();
       const labelForLog = title || content.slice(0, 20) || '圖片記事';
@@ -5347,7 +5423,7 @@
           closeEditNoteModal();
           return;
         }
-        ['addExpenseModal', 'addTransferModal', 'addFundModal', 'addMemberModal'].forEach(id => {
+        ['addExpenseModal', 'addTransferModal', 'addFundModal', 'addMemberModal', 'addNoteModal'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.add('hidden');
         });
