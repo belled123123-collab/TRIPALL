@@ -168,7 +168,7 @@
           <img id="headerUserAvatar" src="" alt="頭像" class="hidden w-7 h-7 rounded-full object-cover border border-gray-200 shrink-0">
           <span class="text-xs text-gray-500 shrink-0">LINE：</span>
           <span id="headerUserName" class="text-xs sm:text-sm font-bold text-gray-800 truncate">使用者</span>
-          <button id="headerAdminBadge" type="button" onclick="toggleAdminDashboard()" title="點擊開啟或關閉管理員後台" class="hidden cursor-pointer text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-bold shrink-0 transition">👑 管理員</button>
+          <button id="headerAdminBadge" type="button" onclick="openAdminModal()" title="點擊開啟管理員後台" class="hidden cursor-pointer text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-bold shrink-0 transition">👑 管理員</button>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="openTripLobby()" class="text-xs bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 px-2.5 py-1 rounded-lg font-bold transition">🔑 加入其他專案</button>
@@ -194,7 +194,6 @@
         <!-- 右側：功能頁籤選單 -->
         <div class="w-full md:w-auto">
           <select id="navSelect" onchange="switchTab(this.value)" class="w-full md:w-56 p-2.5 bg-gray-100 border border-gray-300 rounded-xl font-bold text-gray-700 shadow-sm focus:ring-2 focus:ring-blue-500 text-sm sm:text-base">
-            <option value="" disabled hidden>👑 管理員後台（點此切換功能）</option>
             <option value="itinerary">🗺️ 行程規劃</option>
             <option value="expense">💰 旅遊分帳</option>
             <option value="transfer">💸 提前轉帳</option>
@@ -870,56 +869,58 @@
       </div>
     </div>
 
-    <!-- 區塊 10：最高管理員後台（僅管理員 LINE 帳號可見） -->
-    <div id="adminSection" class="space-y-6 hidden">
-      <div class="bg-gradient-to-r from-amber-50 to-yellow-50 p-4 sm:p-5 rounded-2xl border border-amber-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div>
+  </div>
+
+  <!-- 最高管理員後台彈出視窗（僅管理員 LINE 帳號點擊上方「👑 管理員」時彈出） -->
+  <div id="adminModal" onclick="onAdminModalBackdropClick(event)" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-3 sm:p-4 z-50">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto border border-gray-100">
+      <div class="bg-gradient-to-r from-amber-50 to-yellow-50 p-4 rounded-xl border border-amber-200 flex items-start sm:items-center justify-between gap-3">
+        <div class="min-w-0">
           <h2 class="font-extrabold text-amber-950 text-base sm:text-lg flex items-center gap-2">
             <span>👑</span> 系統最高管理員後台
           </h2>
-          <p class="text-xs text-amber-800 mt-0.5">僅您的 LINE 帳號擁有此權限：可免密碼檢視全部旅遊專案、重設密碼，並查看所有 LINE 登入紀錄。</p>
+          <p class="text-xs text-amber-800 mt-0.5">可免密碼檢視全部旅遊專案、重設密碼，並查看所有 LINE 登入紀錄。</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button onclick="exitAdminDashboard()" class="text-xs bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl font-bold shadow-xs transition">← 返回專案畫面</button>
-          <button onclick="fetchAdminDashboard(true)" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl font-bold shadow-xs transition">🔄 重新整理資料</button>
+          <button type="button" onclick="fetchAdminDashboard(true)" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl font-bold shadow-xs transition">🔄 重新整理</button>
+          <button type="button" onclick="closeAdminModal()" aria-label="關閉管理員視窗" class="text-amber-900/60 hover:text-amber-950 font-bold text-2xl leading-none px-2 py-0.5 rounded-lg hover:bg-amber-100/70 transition">&times;</button>
         </div>
       </div>
 
       <div class="grid grid-cols-2 gap-3 sm:gap-4">
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+        <div class="bg-gray-50 p-3.5 sm:p-4 rounded-xl border border-gray-200">
           <span class="text-xs text-gray-500 font-medium">已登入過的 LINE 帳號數</span>
           <div id="adminStatUsersCount" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">-</div>
         </div>
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+        <div class="bg-gray-50 p-3.5 sm:p-4 rounded-xl border border-gray-200">
           <span class="text-xs text-gray-500 font-medium">系統內旅遊專案總數</span>
           <div id="adminStatTripsCount" class="text-xl sm:text-2xl font-extrabold text-blue-700 mt-1">-</div>
         </div>
       </div>
 
-      <div class="space-y-3">
+      <div class="space-y-2.5">
         <h3 class="font-bold text-gray-900 text-sm sm:text-base flex items-center gap-1.5">
           <span>👥</span> 曾經使用 LINE 登入的名單
         </h3>
-        <div id="adminUsersList" class="space-y-2.5">
+        <div id="adminUsersList" class="space-y-2">
           <p class="text-xs text-gray-400 py-4 text-center">載入中...</p>
         </div>
       </div>
 
-      <div class="space-y-3 pt-2">
+      <div class="space-y-2.5 pt-2 border-t border-gray-100">
         <h3 class="font-bold text-gray-900 text-sm sm:text-base flex items-center gap-1.5">
           <span>✈️</span> 系統全部旅遊專案總覽（點擊直接免密碼進入）
         </h3>
-        <div id="adminTripsList" class="space-y-2.5">
+        <div id="adminTripsList" class="space-y-2">
           <p class="text-xs text-gray-400 py-4 text-center">載入中...</p>
         </div>
       </div>
     </div>
-
   </div>
 
   <!-- 管理員重設專案密碼 Modal -->
-  <div id="adminResetPwdModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+  <div id="adminResetPwdModal" onclick="if(event.target.id==='adminResetPwdModal') closeAdminResetPwdModal()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[55]">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex justify-between items-center border-b pb-3">
         <h3 class="font-bold text-amber-950 text-base">🔑 管理員重設專案密碼</h3>
         <button onclick="closeAdminResetPwdModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
@@ -1041,8 +1042,6 @@
     let isSuperAdmin = false;
     let adminInspectTrip = '';
     let adminDashboardData = null;
-    let currentActiveTab = 'itinerary';
-    let lastNonAdminTab = 'itinerary';
     let isLogsUnlocked = false;
     let waitingServiceWorker = null;
     let lastResumeSyncAt = 0;
@@ -1381,6 +1380,10 @@
       if (badge) {
         if (isSuperAdmin) badge.classList.remove('hidden');
         else badge.classList.add('hidden');
+      }
+      if (!isSuperAdmin) {
+        closeAdminResetPwdModal();
+        closeAdminModal();
       }
     }
 
@@ -2439,29 +2442,27 @@
       }
     }
 
-    function toggleAdminDashboard() {
+    function openAdminModal() {
       if (!isSuperAdmin) return;
-      if (currentActiveTab === 'admin') {
-        exitAdminDashboard();
-      } else {
-        switchTab('admin');
-      }
+      const modal = document.getElementById('adminModal');
+      if (modal) modal.classList.remove('hidden');
+      fetchAdminDashboard(false);
     }
 
-    function exitAdminDashboard() {
-      switchTab(lastNonAdminTab || 'itinerary');
+    function closeAdminModal() {
+      const modal = document.getElementById('adminModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function onAdminModalBackdropClick(event) {
+      if (event && event.target && event.target.id === 'adminModal') {
+        closeAdminModal();
+      }
     }
 
     function switchTab(tab) {
       if (!tab) return;
-      if (tab === 'admin' && !isSuperAdmin) {
-        tab = 'itinerary';
-      }
-      currentActiveTab = tab;
-      if (tab !== 'admin') {
-        lastNonAdminTab = tab;
-      }
-      const sections = ['memberSection', 'itinerarySection', 'expenseSection', 'transferSection', 'settlementSection', 'fundSection', 'personalSection', 'logsSection', 'settingsSection', 'adminSection'];
+      const sections = ['memberSection', 'itinerarySection', 'expenseSection', 'transferSection', 'settlementSection', 'fundSection', 'personalSection', 'logsSection', 'settingsSection'];
       sections.forEach(s => {
         const el = document.getElementById(s);
         if (el) el.classList.add('hidden');
@@ -2476,15 +2477,9 @@
       else if (tab === 'member') document.getElementById('memberSection').classList.remove('hidden');
       else if (tab === 'logs') document.getElementById('logsSection').classList.remove('hidden');
       else if (tab === 'settings') document.getElementById('settingsSection').classList.remove('hidden');
-      else if (tab === 'admin') {
-        document.getElementById('adminSection').classList.remove('hidden');
-        fetchAdminDashboard(false);
-      }
 
       const navEl = document.getElementById('navSelect');
-      if (navEl) {
-        navEl.value = (tab === 'admin') ? '' : tab;
-      }
+      if (navEl) navEl.value = tab;
     }
 
     // --- 最高管理員後台邏輯 ---
@@ -2618,6 +2613,7 @@
     function adminJumpToTrip(tripName) {
       if (!tripName) return;
       const isUnjoined = !tripList.includes(tripName);
+      closeAdminModal();
       if (currentTrip !== tripName) {
         switchTrip(tripName, { isAdminInspect: isUnjoined });
       } else {
@@ -4733,6 +4729,16 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const resetModal = document.getElementById('adminResetPwdModal');
+        if (resetModal && !resetModal.classList.contains('hidden')) {
+          closeAdminResetPwdModal();
+          return;
+        }
+        const adminModal = document.getElementById('adminModal');
+        if (adminModal && !adminModal.classList.contains('hidden')) {
+          closeAdminModal();
+          return;
+        }
         closePhotoLightbox();
         closeTripLobbyModal();
       }
