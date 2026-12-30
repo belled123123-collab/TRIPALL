@@ -390,68 +390,90 @@
 
     <!-- 區塊 2：旅遊分帳 -->
     <div id="expenseSection" class="space-y-6 hidden">
-      <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100 space-y-3">
-        <h3 class="font-bold text-emerald-900 text-sm">💰 新增花費紀錄</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <select id="expensePayer" class="p-2.5 border rounded-lg bg-white sm:col-span-1 text-sm">
-            <option value="">選擇付款人...</option>
-          </select>
-          <input type="text" id="expenseItem" placeholder="項目 (例: 敘敘苑燒肉)" class="p-2.5 border rounded-lg bg-white sm:col-span-3 text-sm">
-          
-          <input type="number" id="expenseAmount" placeholder="金額" class="p-2.5 border rounded-lg bg-white sm:col-span-2 text-sm" oninput="previewConversion('expenseAmount', 'expenseCurrency', 'exchangePreview')">
-          
-          <select id="expenseCurrency" class="p-2.5 border rounded-lg bg-white sm:col-span-2 text-sm" onchange="previewConversion('expenseAmount', 'expenseCurrency', 'exchangePreview')">
-            <option value="TWD">TWD (台幣)</option>
-            <option value="JPY">JPY (日幣)</option>
-            <option value="KRW">KRW (韓元)</option>
-            <option value="USD">USD (美元)</option>
-            <option value="EUR">EUR (歐元)</option>
-          </select>
+      <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div class="space-y-0.5">
+          <h2 class="font-bold text-emerald-950 text-base sm:text-lg">💰 旅遊分帳</h2>
+          <div class="text-xs sm:text-sm text-gray-600 font-medium">
+            總花費折合台幣：<span id="totalExpenseAmount" class="text-base sm:text-xl font-extrabold text-emerald-700 ml-1">NT$ 0</span>
+          </div>
         </div>
+        <button onclick="openAddExpenseModal()" class="w-full sm:w-auto bg-emerald-600 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl font-bold hover:bg-emerald-700 transition flex items-center justify-center gap-1 shadow-xs shrink-0">
+          <span>➕</span> 新增花費紀錄
+        </button>
+      </div>
 
-        <div class="bg-white p-3 rounded-lg border border-emerald-200 space-y-2">
-          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-            <span class="text-xs font-bold text-emerald-800">🎯 分攤模式設定：</span>
-            <div class="flex gap-3">
-              <label class="text-xs flex items-center gap-1 cursor-pointer">
-                <input type="radio" name="splitMode" value="even" checked onchange="toggleSplitMode()"> 共同均分
-              </label>
-              <label class="text-xs flex items-center gap-1 cursor-pointer">
-                <input type="radio" name="splitMode" value="custom" onchange="toggleSplitMode()"> 個別指定金額
-              </label>
+      <!-- 新增花費紀錄 Modal -->
+      <div id="addExpenseModal" onclick="if(event.target.id==='addExpenseModal') closeAddExpenseModal()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-emerald-900 text-base">💰 新增花費紀錄</h3>
+            <button onclick="closeAddExpenseModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+          </div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <select id="expensePayer" class="p-2.5 border rounded-lg bg-white sm:col-span-1 text-sm">
+                <option value="">選擇付款人...</option>
+              </select>
+              <input type="text" id="expenseItem" placeholder="項目 (例: 敘敘苑燒肉)" class="p-2.5 border rounded-lg bg-white sm:col-span-3 text-sm">
+              
+              <input type="number" id="expenseAmount" placeholder="金額" class="p-2.5 border rounded-lg bg-white sm:col-span-2 text-sm" oninput="previewConversion('expenseAmount', 'expenseCurrency', 'exchangePreview')">
+              
+              <select id="expenseCurrency" class="p-2.5 border rounded-lg bg-white sm:col-span-2 text-sm" onchange="previewConversion('expenseAmount', 'expenseCurrency', 'exchangePreview')">
+                <option value="TWD">TWD (台幣)</option>
+                <option value="JPY">JPY (日幣)</option>
+                <option value="KRW">KRW (韓元)</option>
+                <option value="USD">USD (美元)</option>
+                <option value="EUR">EUR (歐元)</option>
+              </select>
+            </div>
+
+            <div class="bg-emerald-50/50 p-3 rounded-lg border border-emerald-200 space-y-2">
+              <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <span class="text-xs font-bold text-emerald-800">🎯 分攤模式設定：</span>
+                <div class="flex gap-3">
+                  <label class="text-xs flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="splitMode" value="even" checked onchange="toggleSplitMode()"> 共同均分
+                  </label>
+                  <label class="text-xs flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="splitMode" value="custom" onchange="toggleSplitMode()"> 個別指定金額
+                  </label>
+                </div>
+              </div>
+
+              <div id="evenSplitContainer">
+                <div class="text-xs text-gray-500 mb-1">勾選參與分擔的成員：</div>
+                <div id="splitMembersCheckboxes" class="flex flex-wrap gap-2 text-sm">
+                  <span class="text-gray-400 text-xs">請先至成員管理新增旅伴</span>
+                </div>
+              </div>
+
+              <div id="customSplitContainer" class="hidden space-y-2">
+                <div class="text-xs text-gray-500">請為各成員填寫各自要分擔的金額：</div>
+                <div id="customSplitInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm"></div>
+              </div>
+            </div>
+
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-gray-700">📷 收據 / 消費照片 (選填，自動壓縮)：</span>
+                <label class="cursor-pointer bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50 px-3 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1">
+                  <span>＋ 選擇照片</span>
+                  <input type="file" id="newExpensePhotoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesUpload(this, 'newExpense')">
+                </label>
+              </div>
+              <div id="newExpenseUploadStatus" class="hidden text-xs text-emerald-700 font-medium">⏳ 照片壓縮上傳中，請稍候...</div>
+              <div id="newExpensePhotoPreview" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div id="exchangePreview" class="text-xs text-emerald-700 font-medium px-1">
+              💡 匯率換算提示：輸入金額後將自動換算為台幣 (TWD) 儲存
             </div>
           </div>
-
-          <div id="evenSplitContainer">
-            <div class="text-xs text-gray-500 mb-1">勾選參與分擔的成員：</div>
-            <div id="splitMembersCheckboxes" class="flex flex-wrap gap-2 text-sm">
-              <span class="text-gray-400 text-xs">請先至成員管理新增旅伴</span>
-            </div>
-          </div>
-
-          <div id="customSplitContainer" class="hidden space-y-2">
-            <div class="text-xs text-gray-500">請為各成員填寫各自要分擔的金額：</div>
-            <div id="customSplitInputs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm"></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeAddExpenseModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+            <button onclick="addExpense()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-emerald-700">記錄這筆花費</button>
           </div>
         </div>
-
-        <div class="bg-white p-3 rounded-lg border border-emerald-200 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-emerald-800">📷 收據 / 消費照片 (選填，自動壓縮)：</span>
-            <label class="cursor-pointer bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-100 px-3 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1">
-              <span>＋ 選擇照片</span>
-              <input type="file" id="newExpensePhotoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesUpload(this, 'newExpense')">
-            </label>
-          </div>
-          <div id="newExpenseUploadStatus" class="hidden text-xs text-emerald-700 font-medium">⏳ 照片壓縮上傳中，請稍候...</div>
-          <div id="newExpensePhotoPreview" class="flex flex-wrap gap-2"></div>
-        </div>
-
-        <div id="exchangePreview" class="text-xs text-emerald-700 font-medium px-1">
-          💡 匯率換算提示：輸入金額後將自動換算為台幣 (TWD) 儲存
-        </div>
-
-        <button onclick="addExpense()" class="w-full bg-emerald-600 text-white py-3 rounded-lg font-medium hover:bg-emerald-700 transition text-sm sm:text-base">記錄這筆花費</button>
       </div>
 
       <!-- 花費編輯 Modal -->
@@ -537,10 +559,6 @@
         </div>
       </div>
 
-      <div class="bg-white p-4 rounded-xl border border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-        <span class="text-gray-600 font-medium text-sm">總花費折合台幣：</span>
-        <span id="totalExpenseAmount" class="text-xl sm:text-2xl font-bold text-emerald-600">NT$ 0</span>
-      </div>
       <div>
         <h2 class="text-base sm:text-lg font-bold mb-3">📝 花費明細清單</h2>
         <div id="expenseList" class="space-y-2"></div>
@@ -549,51 +567,70 @@
 
     <!-- 區塊 3：提前轉帳 -->
     <div id="transferSection" class="space-y-6 hidden">
-      <div class="bg-purple-50 p-4 rounded-xl border border-purple-100 space-y-3">
-        <h3 class="font-bold text-purple-900 text-sm">💸 記錄提前轉帳 / 預付款</h3>
-        
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">誰轉出的（付款人）：</label>
-            <select id="transferSender" class="w-full p-2.5 border rounded-lg bg-white text-sm">
-              <option value="">選擇轉帳人...</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">轉給誰（收款人）：</label>
-            <select id="transferReceiver" class="w-full p-2.5 border rounded-lg bg-white text-sm">
-              <option value="">選擇收款人...</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-bold text-gray-700 mb-1">轉帳金額：</label>
-            <input type="number" id="transferAmount" placeholder="金額" class="w-full p-2.5 border rounded-lg bg-white text-sm" oninput="previewConversion('transferAmount', 'transferCurrency', 'transferExchangePreview')">
-          </div>
-          <div class="sm:col-span-1">
-            <label class="block text-xs font-bold text-gray-700 mb-1">幣別：</label>
-            <select id="transferCurrency" class="p-2.5 border rounded-lg bg-white text-sm w-full" onchange="previewConversion('transferAmount', 'transferCurrency', 'transferExchangePreview')">
-              <option value="TWD">TWD (台幣)</option>
-              <option value="JPY">JPY (日幣)</option>
-              <option value="KRW">KRW (韓元)</option>
-              <option value="USD">USD (美元)</option>
-              <option value="EUR">EUR (歐元)</option>
-            </select>
-          </div>
-        </div>
-
+      <div class="bg-purple-50/70 p-4 rounded-xl border border-purple-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">備註說明 (選填)：</label>
-          <input type="text" id="transferNote" placeholder="例: 預付住宿訂金" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+          <h2 class="font-bold text-purple-950 text-base sm:text-lg">💸 提前轉帳 / 預付款</h2>
+          <p class="text-xs text-purple-700 mt-0.5">記錄旅伴間的預先代墊或結清轉帳，將自動計入帳務清算。</p>
         </div>
+        <button onclick="openAddTransferModal()" class="w-full sm:w-auto bg-purple-600 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl font-bold hover:bg-purple-700 transition flex items-center justify-center gap-1 shadow-xs shrink-0">
+          <span>➕</span> 新增提前轉帳
+        </button>
+      </div>
 
-        <div id="transferExchangePreview" class="text-xs text-purple-700 font-medium px-1">
-          💡 匯率換算提示：輸入金額後將自動換算為台幣 (TWD) 記錄
+      <!-- 新增提前轉帳 Modal -->
+      <div id="addTransferModal" onclick="if(event.target.id==='addTransferModal') closeAddTransferModal()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-purple-900 text-base">💸 記錄提前轉帳 / 預付款</h3>
+            <button onclick="closeAddTransferModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+          </div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">誰轉出的（付款人）：</label>
+                <select id="transferSender" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+                  <option value="">選擇轉帳人...</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">轉給誰（收款人）：</label>
+                <select id="transferReceiver" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+                  <option value="">選擇收款人...</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-gray-700 mb-1">轉帳金額：</label>
+                <input type="number" id="transferAmount" placeholder="金額" class="w-full p-2.5 border rounded-lg bg-white text-sm" oninput="previewConversion('transferAmount', 'transferCurrency', 'transferExchangePreview')">
+              </div>
+              <div class="sm:col-span-1">
+                <label class="block text-xs font-bold text-gray-700 mb-1">幣別：</label>
+                <select id="transferCurrency" class="p-2.5 border rounded-lg bg-white text-sm w-full" onchange="previewConversion('transferAmount', 'transferCurrency', 'transferExchangePreview')">
+                  <option value="TWD">TWD (台幣)</option>
+                  <option value="JPY">JPY (日幣)</option>
+                  <option value="KRW">KRW (韓元)</option>
+                  <option value="USD">USD (美元)</option>
+                  <option value="EUR">EUR (歐元)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">備註說明 (選填)：</label>
+              <input type="text" id="transferNote" placeholder="例: 預付住宿訂金" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+            </div>
+
+            <div id="transferExchangePreview" class="text-xs text-purple-700 font-medium px-1">
+              💡 匯率換算提示：輸入金額後將自動換算為台幣 (TWD) 記錄
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeAddTransferModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+            <button onclick="addTransfer()" class="bg-purple-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-purple-700">新增提前轉帳紀錄</button>
+          </div>
         </div>
-
-        <button onclick="addTransfer()" class="w-full bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 transition text-sm sm:text-base">新增提前轉帳紀錄</button>
       </div>
 
       <!-- 提前轉帳編輯 Modal -->
@@ -661,6 +698,16 @@
 
     <!-- 區塊 5：公費管理 -->
     <div id="fundSection" class="space-y-6 hidden">
+      <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h2 class="font-bold text-amber-950 text-base sm:text-lg">🪙 公費管理</h2>
+          <p class="text-xs text-amber-800 mt-0.5">管理共同繳交的公費收入與公共開銷支出。</p>
+        </div>
+        <button onclick="openAddFundModal()" class="w-full sm:w-auto bg-amber-600 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl font-bold hover:bg-amber-700 transition flex items-center justify-center gap-1 shadow-xs shrink-0">
+          <span>➕</span> 新增公費紀錄
+        </button>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
           <span class="text-xs text-amber-800 font-medium">公費總收入 (TWD)</span>
@@ -676,37 +723,47 @@
         </div>
       </div>
 
-      <div class="bg-amber-50/60 p-4 rounded-xl border border-amber-200 space-y-3">
-        <h3 class="font-bold text-amber-900 text-sm">🪙 新增公費紀錄</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <select id="fundType" class="p-2.5 border rounded-lg bg-white sm:col-span-1 text-sm" onchange="toggleFundForm()">
-            <option value="income">➕ 繳交公費 (收入)</option>
-            <option value="expense">➖ 公費支出</option>
-          </select>
-          
-          <select id="fundPayer" class="p-2.5 border rounded-lg bg-white sm:col-span-3 text-sm">
-            <option value="">選擇繳交人...</option>
-          </select>
+      <!-- 新增公費紀錄 Modal -->
+      <div id="addFundModal" onclick="if(event.target.id==='addFundModal') closeAddFundModal()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+          <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-amber-900 text-base">🪙 新增公費紀錄</h3>
+            <button onclick="closeAddFundModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+          </div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <select id="fundType" class="p-2.5 border rounded-lg bg-white sm:col-span-2 text-sm" onchange="toggleFundForm()">
+                <option value="income">➕ 繳交公費 (收入)</option>
+                <option value="expense">➖ 公費支出</option>
+              </select>
+              
+              <select id="fundPayer" class="p-2.5 border rounded-lg bg-white sm:col-span-2 text-sm">
+                <option value="">選擇繳交人...</option>
+              </select>
 
-          <input type="text" id="fundItem" placeholder="支出事由 (例: 租車費 / 加油費)" class="p-2.5 border rounded-lg bg-white sm:col-span-4 text-sm hidden">
-          
-          <div class="flex gap-2 sm:col-span-4">
-            <input type="number" id="fundAmount" placeholder="金額" class="p-2.5 border rounded-lg bg-white flex-1 text-sm" oninput="previewConversion('fundAmount', 'fundCurrency', 'fundExchangePreview')">
-            <select id="fundCurrency" class="p-2.5 border rounded-lg bg-white w-28 text-sm" onchange="previewConversion('fundAmount', 'fundCurrency', 'fundExchangePreview')">
-              <option value="TWD">TWD</option>
-              <option value="JPY">JPY</option>
-              <option value="KRW">KRW</option>
-              <option value="USD">USD</option>
-              <option value="EUR">EUR</option>
-            </select>
+              <input type="text" id="fundItem" placeholder="支出事由 (例: 租車費 / 加油費)" class="p-2.5 border rounded-lg bg-white sm:col-span-4 text-sm hidden">
+              
+              <div class="flex gap-2 sm:col-span-4">
+                <input type="number" id="fundAmount" placeholder="金額" class="p-2.5 border rounded-lg bg-white flex-1 text-sm" oninput="previewConversion('fundAmount', 'fundCurrency', 'fundExchangePreview')">
+                <select id="fundCurrency" class="p-2.5 border rounded-lg bg-white w-28 text-sm" onchange="previewConversion('fundAmount', 'fundCurrency', 'fundExchangePreview')">
+                  <option value="TWD">TWD</option>
+                  <option value="JPY">JPY</option>
+                  <option value="KRW">KRW</option>
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="fundExchangePreview" class="text-xs text-amber-800 font-medium px-1">
+              💡 匯率換算提示：輸入金額後將自動換算為台幣 (TWD) 記錄
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeAddFundModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+            <button onclick="addFund()" class="bg-amber-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-amber-700">確認新增公費紀錄</button>
           </div>
         </div>
-
-        <div id="fundExchangePreview" class="text-xs text-amber-800 font-medium px-1">
-          💡 匯率換算提示：輸入金額後將自動換算為台幣 (TWD) 記錄
-        </div>
-
-        <button onclick="addFund()" class="w-full bg-amber-600 text-white py-3 rounded-lg font-medium hover:bg-amber-700 transition text-sm sm:text-base">確認新增公費紀錄</button>
       </div>
 
       <!-- 公費編輯 Modal -->
@@ -873,14 +930,34 @@
 
     <!-- 區塊 7：成員管理 -->
     <div id="memberSection" class="space-y-6 hidden">
-      <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
-        <h3 class="font-bold text-indigo-900 mb-2 text-base">👥 旅伴成員管理</h3>
-        <p class="text-xs text-indigo-600 mb-3">在這裡新增本次出遊的所有成員。</p>
-        <div class="flex flex-col sm:flex-row gap-2 mb-2">
-          <input type="text" id="memberName" placeholder="輸入成員名字 (例: 小明)" class="p-2.5 border rounded-lg bg-white flex-1 text-sm">
-          <button onclick="addMember()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition text-sm">新增成員</button>
+      <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h2 class="font-bold text-indigo-950 text-base sm:text-lg">👥 旅伴成員管理</h2>
+          <p class="text-xs text-indigo-700 mt-0.5">在這裡新增或管理本次出遊的所有成員。</p>
+        </div>
+        <button onclick="openAddMemberModal()" class="w-full sm:w-auto bg-indigo-600 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl font-bold hover:bg-indigo-700 transition flex items-center justify-center gap-1 shadow-xs shrink-0">
+          <span>➕</span> 新增成員
+        </button>
+      </div>
+
+      <!-- 新增成員 Modal -->
+      <div id="addMemberModal" onclick="if(event.target.id==='addMemberModal') closeAddMemberModal()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-indigo-900 text-base">👥 新增旅伴成員</h3>
+            <button onclick="closeAddMemberModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">成員名字：</label>
+            <input type="text" id="memberName" placeholder="輸入成員名字 (例: 小明)" onkeydown="if(event.key==='Enter') addMember()" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeAddMemberModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+            <button onclick="addMember()" class="bg-indigo-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-indigo-700">新增成員</button>
+          </div>
         </div>
       </div>
+
       <div>
         <h2 class="text-base sm:text-lg font-bold mb-3">📝 目前所有旅伴名單</h2>
         <div id="memberTags" class="flex flex-wrap gap-2"></div>
@@ -2899,11 +2976,26 @@
       }
     }
 
+    function openAddMemberModal() {
+      const nameInput = document.getElementById('memberName');
+      if (nameInput) nameInput.value = '';
+      document.getElementById('addMemberModal').classList.remove('hidden');
+      setTimeout(() => { if (nameInput) nameInput.focus(); }, 50);
+    }
+
+    function closeAddMemberModal() {
+      document.getElementById('addMemberModal').classList.add('hidden');
+    }
+
     async function addMember() {
       const nameInput = document.getElementById('memberName');
       const name = nameInput.value.trim();
-      if (!name) return;
+      if (!name) {
+        alert('請輸入成員名字！');
+        return;
+      }
 
+      closeAddMemberModal();
       const tempId = 'temp_' + Date.now();
       currentMembers.push({ id: tempId, name, trip_tag: currentTrip });
       renderMembers(currentMembers);
@@ -4000,6 +4092,25 @@
       }
     }
 
+    function openAddExpenseModal() {
+      document.getElementById('expenseItem').value = '';
+      document.getElementById('expenseAmount').value = '';
+      document.getElementById('expenseCurrency').value = 'TWD';
+      previewConversion('expenseAmount', 'expenseCurrency', 'exchangePreview');
+      document.querySelectorAll('input[name="splitMember"]').forEach(cb => cb.checked = true);
+      document.querySelectorAll('.custom-share-input').forEach(input => input.value = '');
+      const evenRadio = document.querySelector('input[name="splitMode"][value="even"]');
+      if (evenRadio) evenRadio.checked = true;
+      toggleSplitMode();
+      newExpenseDraftPhotos = [];
+      renderDraftPhotos('newExpense');
+      document.getElementById('addExpenseModal').classList.remove('hidden');
+    }
+
+    function closeAddExpenseModal() {
+      document.getElementById('addExpenseModal').classList.add('hidden');
+    }
+
     async function addExpense() {
       if (uploadingPhotoCount > 0) {
         alert('照片尚在上傳中，請稍候再記錄！');
@@ -4052,6 +4163,7 @@
       const currencyTag = currency === 'TWD' ? '' : ` (${currency} ${rawAmount.toLocaleString()})`;
       const finalItemName = `${item}${currencyTag} ${splitDetailText}`;
 
+      closeAddExpenseModal();
       const tempId = 'temp_' + Date.now();
       const tempItem = { id: tempId, payer, item: finalItemName, amount: amountInTWD, shares: JSON.stringify(sharesObj), photos, trip_tag: currentTrip };
       currentExpenses.push(tempItem);
@@ -4243,6 +4355,18 @@
       }
     }
 
+    function openAddTransferModal() {
+      document.getElementById('transferAmount').value = '';
+      document.getElementById('transferCurrency').value = 'TWD';
+      document.getElementById('transferNote').value = '';
+      previewConversion('transferAmount', 'transferCurrency', 'transferExchangePreview');
+      document.getElementById('addTransferModal').classList.remove('hidden');
+    }
+
+    function closeAddTransferModal() {
+      document.getElementById('addTransferModal').classList.add('hidden');
+    }
+
     async function addTransfer() {
       const sender = document.getElementById('transferSender').value;
       const receiver = document.getElementById('transferReceiver').value;
@@ -4259,6 +4383,7 @@
         return;
       }
 
+      closeAddTransferModal();
       const amountInTWD = convertToTWD(rawAmount, currency);
 
       const tempId = 'temp_' + Date.now();
@@ -4512,6 +4637,20 @@
       }
     }
 
+    function openAddFundModal() {
+      document.getElementById('fundType').value = 'income';
+      toggleFundForm();
+      document.getElementById('fundItem').value = '';
+      document.getElementById('fundAmount').value = '';
+      document.getElementById('fundCurrency').value = 'TWD';
+      previewConversion('fundAmount', 'fundCurrency', 'fundExchangePreview');
+      document.getElementById('addFundModal').classList.remove('hidden');
+    }
+
+    function closeAddFundModal() {
+      document.getElementById('addFundModal').classList.add('hidden');
+    }
+
     async function addFund() {
       const type = document.getElementById('fundType').value;
       const rawAmount = parseFloat(document.getElementById('fundAmount').value);
@@ -4541,6 +4680,7 @@
         }
       }
 
+      closeAddFundModal();
       const amountInTWD = convertToTWD(rawAmount, currency);
       const currencyTag = currency === 'TWD' ? '' : ` (${currency} ${rawAmount.toLocaleString()})`;
       const finalItem = `${item}${currencyTag}`;
@@ -5207,6 +5347,10 @@
           closeEditNoteModal();
           return;
         }
+        ['addExpenseModal', 'addTransferModal', 'addFundModal', 'addMemberModal'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
         closePhotoLightbox();
         closeTripLobbyModal();
       }
