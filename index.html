@@ -887,18 +887,33 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-3 sm:gap-4">
-        <div class="bg-gray-50 p-3.5 sm:p-4 rounded-xl border border-gray-200">
-          <span class="text-xs text-gray-500 font-medium">已登入過的 LINE 帳號數</span>
-          <div id="adminStatUsersCount" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">-</div>
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div class="bg-gray-50 p-3 sm:p-4 rounded-xl border border-gray-200">
+          <span class="text-[11px] sm:text-xs text-gray-500 font-medium">LINE 登入帳號</span>
+          <div id="adminStatUsersCount" class="text-lg sm:text-2xl font-extrabold text-emerald-700 mt-1">-</div>
         </div>
-        <div class="bg-gray-50 p-3.5 sm:p-4 rounded-xl border border-gray-200">
-          <span class="text-xs text-gray-500 font-medium">系統內旅遊專案總數</span>
-          <div id="adminStatTripsCount" class="text-xl sm:text-2xl font-extrabold text-blue-700 mt-1">-</div>
+        <div class="bg-gray-50 p-3 sm:p-4 rounded-xl border border-gray-200">
+          <span class="text-[11px] sm:text-xs text-gray-500 font-medium">運作中旅遊專案</span>
+          <div id="adminStatTripsCount" class="text-lg sm:text-2xl font-extrabold text-blue-700 mt-1">-</div>
+        </div>
+        <div class="bg-rose-50/60 p-3 sm:p-4 rounded-xl border border-rose-200">
+          <span class="text-[11px] sm:text-xs text-rose-700 font-medium">24h 內可恢復</span>
+          <div id="adminStatDeletedCount" class="text-lg sm:text-2xl font-extrabold text-rose-600 mt-1">-</div>
         </div>
       </div>
 
       <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 class="font-bold text-rose-900 text-sm sm:text-base flex items-center gap-1.5">
+            <span>🗑️</span> 近期刪除專案回收桶（保留 24 小時後自動徹底刪除）
+          </h3>
+        </div>
+        <div id="adminDeletedTripsList" class="space-y-2">
+          <p class="text-xs text-gray-400 py-3 text-center">載入中...</p>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-2 border-t border-gray-100">
         <h3 class="font-bold text-gray-900 text-sm sm:text-base flex items-center gap-1.5">
           <span>👥</span> 曾經使用 LINE 登入的名單
         </h3>
@@ -2304,7 +2319,7 @@
 
     async function deleteCurrentTripPrompt() {
       if (isSuperAdmin && currentTrip) {
-        if (!confirm(`👑【管理員免密碼權限】\n確定要永久刪除「${currentTrip}」專案及其所有行程、住宿與帳務資料嗎？\n（刪除後無法復原！）`)) {
+        if (!confirm(`👑【管理員免密碼權限】\n確定要刪除「${currentTrip}」專案嗎？\n（刪除後將移入管理員回收桶保留 24 小時可供恢復，24 小時後系統會自動徹底刪除！）`)) {
           return;
         }
         await executeDeleteCurrentTrip('');
@@ -2341,6 +2356,7 @@
       }
 
       closeDeleteTripPasswordModal();
+      adminDashboardData = null;
       notifyPeerSync('delete_trip', { trip_tag: targetTrip });
       if (adminInspectTrip === targetTrip) {
         adminInspectTrip = '';
@@ -2508,14 +2524,65 @@
       renderAdminDashboard(data);
     }
 
+    function formatRemainingHoursMinutes(expiresAtIso) {
+      if (!expiresAtIso) return '即將徹底刪除';
+      const diffMs = new Date(expiresAtIso).getTime() - Date.now();
+      if (diffMs <= 0) return '已到期（即將清除）';
+      const totalMins = Math.ceil(diffMs / 60000);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      if (hrs > 0) return `剩餘 ${hrs} 小時 ${mins} 分後徹底刪除`;
+      return `剩餘 ${mins} 分鐘後徹底刪除`;
+    }
+
     function renderAdminDashboard(data) {
       const users = Array.isArray(data.users) ? data.users : [];
       const trips = Array.isArray(data.trips) ? data.trips : [];
+      const deletedTrips = Array.isArray(data.deleted_trips) ? data.deleted_trips : [];
 
       const uCountEl = document.getElementById('adminStatUsersCount');
       const tCountEl = document.getElementById('adminStatTripsCount');
+      const dCountEl = document.getElementById('adminStatDeletedCount');
       if (uCountEl) uCountEl.textContent = `${users.length} 人`;
       if (tCountEl) tCountEl.textContent = `${trips.length} 個`;
+      if (dCountEl) dCountEl.textContent = `${deletedTrips.length} 個`;
+
+      const deletedListEl = document.getElementById('adminDeletedTripsList');
+      if (deletedListEl) {
+        if (deletedTrips.length === 0) {
+          deletedListEl.innerHTML = `<div class="p-3.5 bg-gray-50 rounded-xl border border-dashed border-gray-200 text-xs text-gray-400 text-center">目前沒有 24 小時內待清理的已刪除專案</div>`;
+        } else {
+          deletedListEl.innerHTML = deletedTrips.map(dt => {
+            const delTimeStr = dt.deleted_at ? new Date(dt.deleted_at).toLocaleString() : '-';
+            const remainText = formatRemainingHoursMinutes(dt.expires_at);
+            const sum = dt.summary || {};
+            return `
+              <div class="p-3.5 bg-rose-50/40 rounded-xl border border-rose-200 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div class="space-y-1 min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-rose-950 text-sm sm:text-base">🗑️ ${escapeHtml(dt.trip_tag)}</span>
+                    <span class="text-[11px] bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full font-bold">⏳ ${escapeHtml(remainText)}</span>
+                  </div>
+                  <div class="text-[11px] text-gray-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <span>👥 成員 ${Number(sum.member_count || 0)}</span>
+                    <span>📍 景點 ${Number(sum.itinerary_count || 0)}</span>
+                    <span>🏨 住宿 ${Number(sum.stay_count || 0)}</span>
+                    <span>💰 花費 ${Number(sum.expense_count || 0)}</span>
+                  </div>
+                  <div class="text-[11px] text-gray-500">
+                    刪除者：<span class="font-medium text-gray-700">${escapeHtml(dt.deleted_by_name || '旅伴')}</span>
+                    <span class="text-gray-400 ml-2">（刪除於 ${escapeHtml(delTimeStr)}）</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                  <button data-id="${dt.id}" data-trip="${escapeHtml(dt.trip_tag)}" onclick="adminPurgeDeletedTripNow(this.dataset.id, this.dataset.trip)" class="text-xs bg-white hover:bg-red-50 text-red-600 border border-red-200 px-2.5 py-1.5 rounded-lg font-medium transition">徹底刪除</button>
+                  <button data-id="${dt.id}" data-trip="${escapeHtml(dt.trip_tag)}" onclick="adminRestoreDeletedTrip(this.dataset.id, this.dataset.trip)" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg font-bold shadow-xs transition">↩️ 恢復專案</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
 
       const usersListEl = document.getElementById('adminUsersList');
       if (usersListEl) {
@@ -2673,6 +2740,51 @@
 
       closeAdminResetPwdModal();
       alert(`✅ 已成功重設「${targetTrip}」的密碼！`);
+    }
+
+    async function adminRestoreDeletedTrip(backupId, tripName) {
+      if (!supabaseClient || !isSuperAdmin || !backupId) return;
+      if (!confirm(`確定要恢復已刪除的專案「${tripName}」嗎？\n（該專案的所有行程、住宿、帳務、密碼與原旅伴解鎖紀錄都會完整還原）`)) {
+        return;
+      }
+
+      const { data, error } = await supabaseClient.rpc('admin_restore_deleted_trip', {
+        p_backup_id: Number(backupId)
+      });
+
+      if (error || !data || !data.ok) {
+        alert('恢復失敗：' + ((error && error.message) || (data && data.error) || '未知錯誤'));
+        await fetchAdminDashboard(true);
+        return;
+      }
+
+      const restoredTag = data.trip_tag || tripName;
+      notifyPeerSync('rename_trip', { trip_tag: restoredTag });
+      await refreshTripList();
+      if (!currentTrip && tripList.length > 0) {
+        setScreenState('app');
+        switchTrip(tripList[0]);
+      }
+      await fetchAdminDashboard(false);
+      alert(`✅ 已成功恢復「${restoredTag}」專案！`);
+    }
+
+    async function adminPurgeDeletedTripNow(backupId, tripName) {
+      if (!supabaseClient || !isSuperAdmin || !backupId) return;
+      if (!confirm(`⚠️ 確定要立即徹底刪除「${tripName}」的備份嗎？\n（徹底刪除後將無法再恢復！）`)) {
+        return;
+      }
+
+      const { data, error } = await supabaseClient.rpc('admin_purge_deleted_trip', {
+        p_backup_id: Number(backupId)
+      });
+
+      if (error || !data || !data.ok) {
+        alert('徹底刪除失敗：' + ((error && error.message) || (data && data.error) || '未知錯誤'));
+        return;
+      }
+
+      await fetchAdminDashboard(false);
     }
 
     // --- 成員管理邏輯 ---
