@@ -561,9 +561,12 @@
               <div id="editExpensePhotoPreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeEditExpenseModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
-            <button onclick="updateExpense()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-emerald-700">確認修改</button>
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button type="button" onclick="deleteEditingExpenseFromModal()" class="bg-red-50 text-red-600 border border-red-200 px-3.5 py-2 rounded-lg text-xs font-medium hover:bg-red-100">🗑️ 刪除花費</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button onclick="closeEditExpenseModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+              <button onclick="updateExpense()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-emerald-700">確認修改</button>
+            </div>
           </div>
         </div>
       </div>
@@ -668,9 +671,12 @@
               <input type="text" id="editTransferNote" placeholder="備註" class="w-full p-2.5 border rounded-lg bg-white text-sm">
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeEditTransferModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
-            <button onclick="updateTransfer()" class="bg-purple-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-purple-700">確認修改</button>
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button type="button" onclick="deleteEditingTransferFromModal()" class="bg-red-50 text-red-600 border border-red-200 px-3.5 py-2 rounded-lg text-xs font-medium hover:bg-red-100">🗑️ 刪除轉帳</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button onclick="closeEditTransferModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+              <button onclick="updateTransfer()" class="bg-purple-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-purple-700">確認修改</button>
+            </div>
           </div>
         </div>
       </div>
@@ -818,9 +824,12 @@
               💡 匯率換算提示：將自動換算為台幣 (TWD) 記錄
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeEditFundModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
-            <button onclick="updateFund()" class="bg-amber-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-amber-700">確認修改</button>
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button type="button" onclick="deleteEditingFundFromModal()" class="bg-red-50 text-red-600 border border-red-200 px-3.5 py-2 rounded-lg text-xs font-medium hover:bg-red-100">🗑️ 刪除紀錄</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button onclick="closeEditFundModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+              <button onclick="updateFund()" class="bg-amber-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-amber-700">確認修改</button>
+            </div>
           </div>
         </div>
       </div>
@@ -918,9 +927,12 @@
               <div id="editNotePhotoPreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeEditNoteModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
-            <button onclick="updateNote()" class="bg-teal-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-teal-700">確認儲存</button>
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button type="button" onclick="deleteEditingNoteFromModal()" class="bg-red-50 text-red-600 border border-red-200 px-3.5 py-2 rounded-lg text-xs font-medium hover:bg-red-100">🗑️ 刪除記事</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button onclick="closeEditNoteModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+              <button onclick="updateNote()" class="bg-teal-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-teal-700">確認儲存</button>
+            </div>
           </div>
         </div>
       </div>
@@ -4401,6 +4413,13 @@
       supabaseClient.from('trip_expenses').update({ payer, item: finalItemName, amount: amountInTWD, shares: JSON.stringify(sharesObj), photos }).eq('id', id).then();
     }
 
+    function deleteEditingExpenseFromModal() {
+      const id = document.getElementById('editExpId').value;
+      if (!id) return;
+      closeEditExpenseModal();
+      deleteExpense(id);
+    }
+
     async function deleteExpense(id) {
       const targetExp = currentExpenses.find(e => String(e.id) === String(id));
       currentExpenses = currentExpenses.filter(e => String(e.id) !== String(id));
@@ -4438,8 +4457,7 @@
             <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
               <span class="font-bold text-gray-700 text-sm sm:text-base">NT$ ${Math.round(Number(item.amount)).toLocaleString()}</span>
               <div class="flex items-center gap-1">
-                <button onclick="openEditExpenseModal('${item.id}')" class="text-blue-500 hover:underline text-xs px-2 py-1 bg-white border rounded">編輯</button>
-                <button onclick="deleteExpense('${item.id}')" class="text-red-500 hover:underline text-xs px-2 py-1 bg-white border rounded">刪除</button>
+                <button onclick="openEditExpenseModal('${item.id}')" class="text-blue-500 hover:underline text-xs px-2.5 py-1 bg-white border rounded">編輯</button>
               </div>
             </div>
           </div>
@@ -4564,6 +4582,13 @@
       supabaseClient.from('trip_transfers').update({ sender, receiver, amount, note }).eq('id', id).then();
     }
 
+    function deleteEditingTransferFromModal() {
+      const id = document.getElementById('editTransferId').value;
+      if (!id) return;
+      closeEditTransferModal();
+      deleteTransfer(id);
+    }
+
     async function deleteTransfer(id) {
       const targetTr = currentTransfers.find(t => String(t.id) === String(id));
       currentTransfers = currentTransfers.filter(t => String(t.id) !== String(id));
@@ -4592,8 +4617,7 @@
             ${tr.note ? `<span class="text-xs text-gray-500 ml-1">(${escapeHtml(tr.note)})</span>` : ''}
           </div>
           <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-            <button onclick="openEditTransferModal('${tr.id}')" class="text-blue-500 hover:underline text-xs px-2 py-1 bg-white border rounded">編輯</button>
-            <button onclick="deleteTransfer('${tr.id}')" class="text-red-500 hover:underline text-xs px-2 py-1 bg-white border rounded">刪除</button>
+            <button onclick="openEditTransferModal('${tr.id}')" class="text-blue-500 hover:underline text-xs px-2.5 py-1 bg-white border rounded">編輯</button>
           </div>
         </div>
       `).join('');
@@ -4889,6 +4913,13 @@
       supabaseClient.from('trip_funds').update({ type, payer, item: finalItem, amount: amountInTWD }).eq('id', id).then();
     }
 
+    function deleteEditingFundFromModal() {
+      const id = document.getElementById('editFundId').value;
+      if (!id) return;
+      closeEditFundModal();
+      deleteFund(id);
+    }
+
     async function deleteFund(id) {
       const targetFund = currentFunds.find(item => String(item.id) === String(id));
       currentFunds = currentFunds.filter(item => String(item.id) !== String(id));
@@ -4937,8 +4968,7 @@
                 ${f.type === 'income' ? '+' : '-'} NT$ ${Math.round(amt).toLocaleString()}
               </span>
               <div class="flex items-center gap-1">
-                <button onclick="openEditFundModal('${f.id}')" class="text-blue-500 hover:underline text-xs px-2 py-1 bg-white border rounded">編輯</button>
-                <button onclick="deleteFund('${f.id}')" class="text-red-500 hover:underline text-xs px-2 py-1 bg-white border rounded">刪除</button>
+                <button onclick="openEditFundModal('${f.id}')" class="text-blue-500 hover:underline text-xs px-2.5 py-1 bg-white border rounded">編輯</button>
               </div>
             </div>
           </div>
@@ -5136,6 +5166,13 @@
         .eq('id', noteId);
     }
 
+    function deleteEditingNoteFromModal() {
+      const noteId = document.getElementById('editNoteId').value;
+      if (!noteId) return;
+      closeEditNoteModal();
+      deleteNote(noteId);
+    }
+
     async function deleteNote(noteId) {
       const target = currentNotes.find(n => String(n.id) === String(noteId));
       if (!target) return;
@@ -5196,7 +5233,6 @@
                 <button onclick="togglePinNote('${n.id}')" class="text-xs px-2.5 py-1 rounded-lg border ${isPinned ? 'bg-teal-100 text-teal-900 border-teal-300 font-bold' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'} transition">${isPinned ? '取消置頂' : '📌 置頂'}</button>
                 ${hasCopyableText ? `<button onclick="copyNoteText('${n.id}', this)" class="text-xs px-2.5 py-1 rounded-lg border bg-white text-gray-600 border-gray-200 hover:bg-gray-50 transition">📋 複製</button>` : ''}
                 <button onclick="openEditNoteModal('${n.id}')" class="text-xs px-2.5 py-1 rounded-lg border bg-white text-blue-600 border-blue-200 hover:bg-blue-50 transition">編輯</button>
-                <button onclick="deleteNote('${n.id}')" class="text-xs px-2.5 py-1 rounded-lg border bg-white text-red-500 border-red-200 hover:bg-red-50 transition">刪除</button>
               </div>
             </div>
             ${n.content ? `<div class="text-xs sm:text-sm text-gray-700 whitespace-pre-wrap break-words leading-relaxed">${formatNoteWithLinks(n.content)}</div>` : ''}
