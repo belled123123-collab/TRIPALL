@@ -1795,9 +1795,17 @@
       }
     }
 
+    function getTripActorName() {
+      if (currentSession && currentSession.user && Array.isArray(currentMembers)) {
+        const matched = currentMembers.find(m => m.user_id && m.user_id === currentSession.user.id);
+        if (matched && matched.name) return matched.name;
+      }
+      return getLineDisplayName();
+    }
+
     async function addLog(actionText, payloadObj = null) {
       if (!supabaseClient || !currentSession || !currentTrip) return;
-      const actor = getLineDisplayName();
+      const actor = getTripActorName();
       const taggedAction = `[${actor}] ${actionText}`;
       const activeTripAtCall = currentTrip;
       await supabaseClient
@@ -5039,7 +5047,7 @@
       }
 
       closeAddNoteModal();
-      const author = getLineDisplayName();
+      const author = getTripActorName();
       const nowIso = new Date().toISOString();
       const labelForLog = title || content.slice(0, 20) || '圖片記事';
 
@@ -5121,7 +5129,7 @@
       closeEditNoteModal();
       const existing = currentNotes.find(n => String(n.id) === String(id));
       const beforeSnapshot = existing ? { ...existing } : null;
-      const author = getLineDisplayName();
+      const author = getTripActorName();
       const updated_at = new Date().toISOString();
       const labelForLog = title || content.slice(0, 20) || '圖片記事';
 
