@@ -146,7 +146,7 @@
 
       <!-- 已解鎖過的專案快速進入 -->
       <div id="unlockedTripsContainer" class="hidden space-y-2">
-        <h3 class="text-xs font-bold text-gray-500 uppercase">📂 我已解鎖的旅遊專案（點擊直接進入）</h3>
+        <h3 id="unlockedTripsHeading" class="text-xs font-bold text-gray-500 uppercase">📂 我已解鎖的旅遊專案（點擊直接進入）</h3>
         <div id="unlockedTripsList" class="space-y-2"></div>
       </div>
 
@@ -168,6 +168,7 @@
           <img id="headerUserAvatar" src="" alt="頭像" class="hidden w-7 h-7 rounded-full object-cover border border-gray-200 shrink-0">
           <span class="text-xs text-gray-500 shrink-0">LINE：</span>
           <span id="headerUserName" class="text-xs sm:text-sm font-bold text-gray-800 truncate">使用者</span>
+          <span id="headerAdminBadge" onclick="switchTab('admin')" title="點擊前往管理員後台" class="hidden cursor-pointer text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-bold shrink-0 transition">👑 管理員</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="openTripLobby()" class="text-xs bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 px-2.5 py-1 rounded-lg font-bold transition">🔑 加入其他專案</button>
@@ -202,6 +203,7 @@
             <option value="member">👥 成員管理</option>
             <option value="logs">📜 操作紀錄</option>
             <option value="settings">⚙️ 系統設定</option>
+            <option id="adminNavOption" value="admin" class="hidden">👑 管理員後台</option>
           </select>
         </div>
       </div>
@@ -868,6 +870,81 @@
       </div>
     </div>
 
+    <!-- 區塊 10：最高管理員後台（僅管理員 LINE 帳號可見） -->
+    <div id="adminSection" class="space-y-6 hidden">
+      <div class="bg-gradient-to-r from-amber-50 to-yellow-50 p-4 sm:p-5 rounded-2xl border border-amber-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h2 class="font-extrabold text-amber-950 text-base sm:text-lg flex items-center gap-2">
+            <span>👑</span> 系統最高管理員後台
+          </h2>
+          <p class="text-xs text-amber-800 mt-0.5">僅您的 LINE 帳號擁有此權限：可免密碼檢視全部旅遊專案、重設密碼，並查看所有 LINE 登入紀錄。</p>
+        </div>
+        <button onclick="fetchAdminDashboard(true)" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl font-bold shadow-xs transition shrink-0">🔄 重新整理資料</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+          <span class="text-xs text-gray-500 font-medium">已登入過的 LINE 帳號數</span>
+          <div id="adminStatUsersCount" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">-</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
+          <span class="text-xs text-gray-500 font-medium">系統內旅遊專案總數</span>
+          <div id="adminStatTripsCount" class="text-xl sm:text-2xl font-extrabold text-blue-700 mt-1">-</div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="font-bold text-gray-900 text-sm sm:text-base flex items-center gap-1.5">
+          <span>👥</span> 曾經使用 LINE 登入的名單
+        </h3>
+        <div id="adminUsersList" class="space-y-2.5">
+          <p class="text-xs text-gray-400 py-4 text-center">載入中...</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2">
+        <h3 class="font-bold text-gray-900 text-sm sm:text-base flex items-center gap-1.5">
+          <span>✈️</span> 系統全部旅遊專案總覽（點擊直接免密碼進入）
+        </h3>
+        <div id="adminTripsList" class="space-y-2.5">
+          <p class="text-xs text-gray-400 py-4 text-center">載入中...</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 管理員重設專案密碼 Modal -->
+  <div id="adminResetPwdModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-amber-950 text-base">🔑 管理員重設專案密碼</h3>
+        <button onclick="closeAdminResetPwdModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+      </div>
+      <input type="hidden" id="adminResetTargetTrip">
+      <div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 font-medium">
+        目標專案：<strong id="adminResetTargetTripLabel"></strong><br>
+        <span class="text-[11px] text-amber-700">（只需填寫想修改的密碼欄位，留空的欄位將維持原密碼不變）</span>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">🔑 新的專案進入密碼：</label>
+          <input type="password" id="adminNewAccessPwd" placeholder="留空表示不修改" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">📜 新的操作紀錄密碼：</label>
+          <input type="password" id="adminNewLogsPwd" placeholder="留空表示不修改" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">🗑️ 新的刪除專案密碼：</label>
+          <input type="password" id="adminNewDeletePwd" placeholder="留空表示不修改" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeAdminResetPwdModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+        <button onclick="submitAdminResetTripPasswords()" class="bg-amber-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-amber-700">確認重設密碼</button>
+      </div>
+    </div>
   </div>
 
   <!-- Modal：新增全新旅程（全域共用，大廳與專案內皆可開啟） -->
@@ -958,6 +1035,8 @@
     let tripList = [];
     let currentTrip = '';
     let currentSession = null;
+    let isSuperAdmin = false;
+    let adminDashboardData = null;
     let isLogsUnlocked = false;
     let waitingServiceWorker = null;
     let lastResumeSyncAt = 0;
@@ -1282,9 +1361,31 @@
         await supabaseClient.auth.signOut();
       }
       currentSession = null;
+      isSuperAdmin = false;
+      adminDashboardData = null;
+      syncSuperAdminUI();
       tripList = [];
       currentTrip = '';
       setScreenState('gate');
+    }
+
+    function syncSuperAdminUI() {
+      const opt = document.getElementById('adminNavOption');
+      const badge = document.getElementById('headerAdminBadge');
+      const lobbyHeading = document.getElementById('unlockedTripsHeading');
+      if (opt) {
+        if (isSuperAdmin) opt.classList.remove('hidden');
+        else opt.classList.add('hidden');
+      }
+      if (badge) {
+        if (isSuperAdmin) badge.classList.remove('hidden');
+        else badge.classList.add('hidden');
+      }
+      if (lobbyHeading) {
+        lobbyHeading.textContent = isSuperAdmin
+          ? '👑 系統全部旅遊專案（管理員免密碼直接進入）'
+          : '📂 我已解鎖的旅遊專案（點擊直接進入）';
+      }
     }
 
     function hasActiveUnlockedTrip() {
@@ -1355,6 +1456,9 @@
         const currentBadge = isCurrent
           ? `<span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold ml-1.5 shrink-0">目前專案</span>`
           : '';
+        const forgetBtnHtml = isSuperAdmin
+          ? ''
+          : `<button data-trip="${escapeHtml(tag)}" onclick="forgetUnlockedTrip(this.dataset.trip)" title="從我的已解鎖清單移除（不會刪除雲端專案資料）" class="text-xs text-gray-400 hover:text-red-500 px-1.5 py-1 transition">移除記憶</button>`;
         return `
           <div class="flex items-center justify-between ${isCurrent ? 'bg-blue-50/60 border-blue-200' : 'bg-gray-50 border-gray-200'} border rounded-xl px-3.5 py-2.5 gap-2">
             <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-left font-bold text-sm text-blue-700 hover:underline truncate flex-1 flex items-center min-w-0">
@@ -1362,7 +1466,7 @@
             </button>
             <div class="flex items-center gap-1.5 shrink-0">
               <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg font-medium transition">${isCurrent ? '返回' : '進入'}</button>
-              <button data-trip="${escapeHtml(tag)}" onclick="forgetUnlockedTrip(this.dataset.trip)" title="從我的已解鎖清單移除（不會刪除雲端專案資料）" class="text-xs text-gray-400 hover:text-red-500 px-1.5 py-1 transition">移除記憶</button>
+              ${forgetBtnHtml}
             </div>
           </div>
         `;
@@ -1687,14 +1791,21 @@
     async function refreshTripList() {
       if (!supabaseClient || !currentSession) return [];
       try {
-        const { data, error } = await supabaseClient
-          .from('user_trip_access')
-          .select('trip_tag, last_accessed_at')
-          .eq('user_id', currentSession.user.id)
-          .order('last_accessed_at', { ascending: false });
+        if (isSuperAdmin) {
+          const { data: allTags, error: adminErr } = await supabaseClient.rpc('admin_list_all_trip_tags');
+          if (!adminErr && Array.isArray(allTags)) {
+            tripList = allTags.filter(Boolean);
+          }
+        } else {
+          const { data, error } = await supabaseClient
+            .from('user_trip_access')
+            .select('trip_tag, last_accessed_at')
+            .eq('user_id', currentSession.user.id)
+            .order('last_accessed_at', { ascending: false });
 
-        if (!error && Array.isArray(data)) {
-          tripList = data.map(r => r.trip_tag).filter(Boolean);
+          if (!error && Array.isArray(data)) {
+            tripList = data.map(r => r.trip_tag).filter(Boolean);
+          }
         }
 
         if (tripList.length > 0) {
@@ -1774,6 +1885,14 @@
     async function proceedAfterAuthenticated(session) {
       updateUserProfileUI();
       loadExchangeRates();
+
+      try {
+        const { data: adminFlag, error: adminCheckErr } = await supabaseClient.rpc('check_is_super_admin');
+        isSuperAdmin = Boolean(!adminCheckErr && adminFlag === true);
+      } catch (e) {
+        isSuperAdmin = false;
+      }
+      syncSuperAdminUI();
 
       const savedTrip = localStorage.getItem('currentTrip');
       if (savedTrip) currentTrip = savedTrip;
@@ -1858,6 +1977,9 @@
             realtimeChannel = null;
           }
           currentSession = null;
+          isSuperAdmin = false;
+          adminDashboardData = null;
+          syncSuperAdminUI();
           tripList = [];
           currentTrip = '';
           setScreenState('gate');
@@ -1992,9 +2114,15 @@
       renderDraftPhotos('newExpense');
       renderDraftPhotos('stay');
 
-      isLogsUnlocked = false;
-      document.getElementById('logsLockScreen').classList.remove('hidden');
-      document.getElementById('logsContentScreen').classList.add('hidden');
+      if (isSuperAdmin) {
+        isLogsUnlocked = true;
+        document.getElementById('logsLockScreen').classList.add('hidden');
+        document.getElementById('logsContentScreen').classList.remove('hidden');
+      } else {
+        isLogsUnlocked = false;
+        document.getElementById('logsLockScreen').classList.remove('hidden');
+        document.getElementById('logsContentScreen').classList.add('hidden');
+      }
       document.getElementById('logsPasswordInput').value = '';
 
       if (supabaseClient && currentSession) {
@@ -2131,7 +2259,14 @@
       alert('旅行名稱已重新命名成功！');
     }
 
-    function deleteCurrentTripPrompt() {
+    async function deleteCurrentTripPrompt() {
+      if (isSuperAdmin && currentTrip) {
+        if (!confirm(`👑【管理員免密碼權限】\n確定要永久刪除「${currentTrip}」專案及其所有行程、住宿與帳務資料嗎？\n（刪除後無法復原！）`)) {
+          return;
+        }
+        await executeDeleteCurrentTrip('');
+        return;
+      }
       document.getElementById('deleteTripPasswordInput').value = '';
       document.getElementById('deleteTripPasswordModal').classList.remove('hidden');
     }
@@ -2143,8 +2278,13 @@
     async function confirmDeleteCurrentTrip() {
       if (!supabaseClient || !currentSession || !currentTrip) return;
       const pwd = document.getElementById('deleteTripPasswordInput').value;
-      const targetTrip = currentTrip;
       const deleteHash = await hashPassword(pwd);
+      await executeDeleteCurrentTrip(deleteHash);
+    }
+
+    async function executeDeleteCurrentTrip(deleteHash) {
+      if (!supabaseClient || !currentSession || !currentTrip) return;
+      const targetTrip = currentTrip;
 
       const { data, error } = await supabaseClient.rpc('delete_trip_project', {
         p_trip_tag: targetTrip,
@@ -2257,8 +2397,14 @@
     }
 
     function switchTab(tab) {
-      const sections = ['memberSection', 'itinerarySection', 'expenseSection', 'transferSection', 'settlementSection', 'fundSection', 'personalSection', 'logsSection', 'settingsSection'];
-      sections.forEach(s => document.getElementById(s).classList.add('hidden'));
+      if (tab === 'admin' && !isSuperAdmin) {
+        tab = 'itinerary';
+      }
+      const sections = ['memberSection', 'itinerarySection', 'expenseSection', 'transferSection', 'settlementSection', 'fundSection', 'personalSection', 'logsSection', 'settingsSection', 'adminSection'];
+      sections.forEach(s => {
+        const el = document.getElementById(s);
+        if (el) el.classList.add('hidden');
+      });
 
       if (tab === 'itinerary') document.getElementById('itinerarySection').classList.remove('hidden');
       else if (tab === 'expense') document.getElementById('expenseSection').classList.remove('hidden');
@@ -2269,8 +2415,201 @@
       else if (tab === 'member') document.getElementById('memberSection').classList.remove('hidden');
       else if (tab === 'logs') document.getElementById('logsSection').classList.remove('hidden');
       else if (tab === 'settings') document.getElementById('settingsSection').classList.remove('hidden');
+      else if (tab === 'admin') {
+        document.getElementById('adminSection').classList.remove('hidden');
+        fetchAdminDashboard(false);
+      }
 
       document.getElementById('navSelect').value = tab;
+    }
+
+    // --- 最高管理員後台邏輯 ---
+    async function fetchAdminDashboard(forceRefreshTrips = false) {
+      if (!supabaseClient || !currentSession || !isSuperAdmin) return;
+      const usersListEl = document.getElementById('adminUsersList');
+      const tripsListEl = document.getElementById('adminTripsList');
+      if (!adminDashboardData && usersListEl) {
+        usersListEl.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">正在載入 LINE 登入名單...</p>`;
+      }
+      if (!adminDashboardData && tripsListEl) {
+        tripsListEl.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">正在載入全部旅遊專案...</p>`;
+      }
+
+      if (forceRefreshTrips) {
+        await refreshTripList();
+      }
+
+      const { data, error } = await supabaseClient.rpc('admin_get_dashboard');
+      if (error || !data || !data.ok) {
+        if (usersListEl) usersListEl.innerHTML = `<p class="text-xs text-red-500 py-4 text-center">讀取失敗：${escapeHtml((error && error.message) || (data && data.error) || '未知錯誤')}</p>`;
+        return;
+      }
+
+      adminDashboardData = data;
+      renderAdminDashboard(data);
+    }
+
+    function renderAdminDashboard(data) {
+      const users = Array.isArray(data.users) ? data.users : [];
+      const trips = Array.isArray(data.trips) ? data.trips : [];
+
+      const uCountEl = document.getElementById('adminStatUsersCount');
+      const tCountEl = document.getElementById('adminStatTripsCount');
+      if (uCountEl) uCountEl.textContent = `${users.length} 人`;
+      if (tCountEl) tCountEl.textContent = `${trips.length} 個`;
+
+      const usersListEl = document.getElementById('adminUsersList');
+      if (usersListEl) {
+        if (users.length === 0) {
+          usersListEl.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">目前尚無 LINE 登入紀錄</p>`;
+        } else {
+          usersListEl.innerHTML = users.map(u => {
+            const safePic = normalizeSafeUrl(u.picture || '');
+            const initial = escapeHtml(String(u.name || 'L').trim().charAt(0) || 'L');
+            const avatarHtml = safePic
+              ? `<img src="${escapeHtml(safePic)}" alt="頭像" class="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0">`
+              : `<div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center justify-center font-bold text-sm shrink-0">${initial}</div>`;
+            const adminTag = u.is_admin
+              ? `<span class="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-bold">👑 最高管理員</span>`
+              : '';
+            const firstLogin = u.created_at ? new Date(u.created_at).toLocaleString() : '-';
+            const lastLogin = u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString() : '-';
+            const unlockedArr = Array.isArray(u.unlocked_trips) ? u.unlocked_trips : [];
+            const unlockedBadges = unlockedArr.length > 0
+              ? unlockedArr.map(ut => `
+                  <button data-trip="${escapeHtml(ut.trip_tag)}" onclick="adminJumpToTrip(this.dataset.trip)" class="text-[11px] bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-medium transition">
+                    ✈️ ${escapeHtml(ut.trip_tag)}
+                  </button>
+                `).join('')
+              : `<span class="text-[11px] text-gray-400">尚未輸入密碼加入任何專案</span>`;
+
+            return `
+              <div class="p-3.5 bg-white rounded-xl border border-gray-200 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div class="flex items-start gap-3 min-w-0 flex-1">
+                  ${avatarHtml}
+                  <div class="space-y-1 min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-gray-900 text-sm">${escapeHtml(u.name || 'LINE 使用者')}</span>
+                      ${adminTag}
+                    </div>
+                    <div class="text-[11px] text-gray-500 flex flex-wrap gap-x-4 gap-y-0.5">
+                      <span>首次登入：${escapeHtml(firstLogin)}</span>
+                      <span>最近登入：${escapeHtml(lastLogin)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap pt-1">
+                      <span class="text-[11px] text-gray-500 font-medium">已解鎖專案：</span>
+                      ${unlockedBadges}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const tripsListEl = document.getElementById('adminTripsList');
+      if (tripsListEl) {
+        if (trips.length === 0) {
+          tripsListEl.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">目前尚無任何旅遊專案</p>`;
+        } else {
+          tripsListEl.innerHTML = trips.map(t => {
+            const isCurrent = (t.trip_tag === currentTrip);
+            const createdStr = t.created_at ? new Date(t.created_at).toLocaleString() : '早期建立';
+            const unlockedNames = Array.isArray(t.unlocked_users) ? t.unlocked_users : [];
+            const unlockedText = unlockedNames.length > 0 ? unlockedNames.join('、') : '尚無一般旅伴解鎖';
+            const currentPill = isCurrent
+              ? `<span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full font-bold">目前檢視中</span>`
+              : '';
+
+            return `
+              <div class="p-3.5 ${isCurrent ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-gray-200'} rounded-xl border shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div class="space-y-1 min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-blue-900 text-sm sm:text-base">✈️ ${escapeHtml(t.trip_tag)}</span>
+                    ${currentPill}
+                  </div>
+                  <div class="text-[11px] text-gray-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <span>👥 成員 ${Number(t.member_count || 0)}</span>
+                    <span>📍 景點 ${Number(t.itinerary_count || 0)}</span>
+                    <span>🏨 住宿 ${Number(t.stay_count || 0)}</span>
+                    <span>💰 花費 ${Number(t.expense_count || 0)}</span>
+                  </div>
+                  <div class="text-[11px] text-gray-500">
+                    已解鎖 LINE 帳號：<span class="font-medium text-gray-700">${escapeHtml(unlockedText)}</span>
+                    <span class="text-gray-400 ml-2">（建立於 ${escapeHtml(createdStr)}）</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                  <button data-trip="${escapeHtml(t.trip_tag)}" onclick="openAdminResetPwdModal(this.dataset.trip)" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg font-medium transition">🔑 重設密碼</button>
+                  <button data-trip="${escapeHtml(t.trip_tag)}" onclick="adminJumpToTrip(this.dataset.trip)" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-lg font-bold transition">進入查看 →</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    function adminJumpToTrip(tripName) {
+      if (!tripName) return;
+      if (!tripList.includes(tripName)) {
+        tripList.unshift(tripName);
+      }
+      initTripSelector();
+      if (currentTrip !== tripName) {
+        switchTrip(tripName);
+      }
+      switchTab('itinerary');
+      scrollToTop();
+    }
+
+    function openAdminResetPwdModal(tripName) {
+      if (!isSuperAdmin || !tripName) return;
+      document.getElementById('adminResetTargetTrip').value = tripName;
+      document.getElementById('adminResetTargetTripLabel').textContent = tripName;
+      document.getElementById('adminNewAccessPwd').value = '';
+      document.getElementById('adminNewLogsPwd').value = '';
+      document.getElementById('adminNewDeletePwd').value = '';
+      document.getElementById('adminResetPwdModal').classList.remove('hidden');
+    }
+
+    function closeAdminResetPwdModal() {
+      document.getElementById('adminResetPwdModal').classList.add('hidden');
+    }
+
+    async function submitAdminResetTripPasswords() {
+      if (!supabaseClient || !isSuperAdmin) return;
+      const targetTrip = document.getElementById('adminResetTargetTrip').value;
+      const rawAccess = document.getElementById('adminNewAccessPwd').value.trim();
+      const rawLogs = document.getElementById('adminNewLogsPwd').value.trim();
+      const rawDelete = document.getElementById('adminNewDeletePwd').value.trim();
+
+      if (!rawAccess && !rawLogs && !rawDelete) {
+        alert('請至少輸入一組想要重設的新密碼！');
+        return;
+      }
+
+      const [p_access_hash, p_logs_hash, p_delete_hash] = await Promise.all([
+        rawAccess ? hashPassword(rawAccess) : Promise.resolve(''),
+        rawLogs ? hashPassword(rawLogs) : Promise.resolve(''),
+        rawDelete ? hashPassword(rawDelete) : Promise.resolve('')
+      ]);
+
+      const { data, error } = await supabaseClient.rpc('admin_reset_trip_passwords', {
+        p_trip_tag: targetTrip,
+        p_access_hash,
+        p_logs_hash,
+        p_delete_hash
+      });
+
+      if (error || !data || !data.ok) {
+        alert('重設密碼失敗：' + ((error && error.message) || (data && data.error) || '未知錯誤'));
+        return;
+      }
+
+      closeAdminResetPwdModal();
+      alert(`✅ 已成功重設「${targetTrip}」的密碼！`);
     }
 
     // --- 成員管理邏輯 ---
