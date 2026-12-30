@@ -238,9 +238,18 @@
               <label class="block text-xs font-bold text-gray-700 mb-1">天數名稱 (選填)：</label>
               <input type="text" id="dayTitleInput" placeholder="選填，例: 東京市區行（可留空只顯示日期）" class="w-full p-2.5 border rounded-lg bg-white text-sm">
             </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">對應日期：</label>
-              <input type="date" id="dayDateInput" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+            <div id="dayDateGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label id="dayStartDateLabel" class="block text-xs font-bold text-gray-700 mb-1">開始日期：</label>
+                <input type="date" id="dayDateInput" onchange="onDayRangeChange('start')" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+              </div>
+              <div id="dayEndDateWrap">
+                <label class="block text-xs font-bold text-gray-700 mb-1">結束日期：</label>
+                <input type="date" id="dayEndDateInput" onchange="onDayRangeChange('end')" class="w-full p-2.5 border rounded-lg bg-white text-sm">
+              </div>
+            </div>
+            <div id="dayRangePreview" class="text-xs text-blue-800 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 font-medium">
+              💡 選擇開始與結束日期，可一次自動建立整段旅遊天數
             </div>
           </div>
           <div class="flex justify-end gap-2 pt-2">
@@ -2503,6 +2512,43 @@
     }
 
     // --- 行程規劃邏輯 ---
+    function updateDayRangePreview() {
+      const previewEl = document.getElementById('dayRangePreview');
+      if (!previewEl) return;
+      const startVal = document.getElementById('dayDateInput').value;
+      const endVal = document.getElementById('dayEndDateInput').value;
+      if (!startVal || !endVal) {
+        previewEl.textContent = '💡 選擇開始與結束日期，可一次自動建立整段旅遊天數';
+        return;
+      }
+      const span = diffDaysIso(startVal, endVal) + 1;
+      if (span <= 0) {
+        previewEl.textContent = '⚠️ 結束日期不能早於開始日期';
+        return;
+      }
+      if (span === 1) {
+        previewEl.textContent = `💡 將建立 ${startVal}（共 1 天）的行程卡片`;
+      } else {
+        previewEl.textContent = `💡 將一次自動建立 ${startVal} ～ ${endVal}（共 ${span} 天）的行程卡片`;
+      }
+    }
+
+    function onDayRangeChange(which) {
+      const oldKey = document.getElementById('editingOldDayKey').value;
+      if (oldKey) return;
+      const startEl = document.getElementById('dayDateInput');
+      const endEl = document.getElementById('dayEndDateInput');
+      if (startEl.value) {
+        endEl.min = startEl.value;
+        if (which === 'start' && (!endEl.value || endEl.value < startEl.value)) {
+          endEl.value = startEl.value;
+        }
+      } else {
+        endEl.removeAttribute('min');
+      }
+      updateDayRangePreview();
+    }
+
     function openAddDayModal(oldDayKey = '') {
       document.getElementById('editingOldDayKey').value = oldDayKey;
       let titlePart = oldDayKey;
@@ -2521,9 +2567,32 @@
         datePart = parts[1].replace(')', '').trim();
       }
 
+      const isEditingSingle = Boolean(oldDayKey);
+      const dateGrid = document.getElementById('dayDateGrid');
+      const startLabel = document.getElementById('dayStartDateLabel');
+      const endWrap = document.getElementById('dayEndDateWrap');
+      const endInput = document.getElementById('dayEndDateInput');
+      const previewEl = document.getElementById('dayRangePreview');
+
       document.getElementById('dayTitleInput').value = titlePart;
       document.getElementById('dayDateInput').value = datePart;
-      document.getElementById('dayModalTitle').textContent = oldDayKey ? '✏️ 編輯行程天數' : '📅 新增行程天數';
+      endInput.value = '';
+      endInput.removeAttribute('min');
+
+      if (isEditingSingle) {
+        startLabel.textContent = '對應日期：';
+        endWrap.classList.add('hidden');
+        previewEl.classList.add('hidden');
+        dateGrid.classList.remove('sm:grid-cols-2');
+      } else {
+        startLabel.textContent = '開始日期：';
+        endWrap.classList.remove('hidden');
+        previewEl.classList.remove('hidden');
+        dateGrid.classList.add('sm:grid-cols-2');
+        updateDayRangePreview();
+      }
+
+      document.getElementById('dayModalTitle').textContent = isEditingSingle ? '✏️ 編輯行程天數' : '📅 新增行程天數';
       document.getElementById('addDayModal').classList.remove('hidden');
     }
 
@@ -2537,15 +2606,15 @@
       const dateVal = document.getElementById('dayDateInput').value;
 
       if (!dateVal) {
-        alert('請選擇對應日期！');
+        alert(oldKey ? '請選擇對應日期！' : '請選擇開始日期！');
         return;
       }
 
-      const newDayKey = title ? `${title} (${dateVal})` : dateVal;
-      closeAddDayModal();
-      if (oldKey && oldKey === newDayKey) return;
-
       if (oldKey) {
+        const newDayKey = title ? `${title} (${dateVal})` : dateVal;
+        closeAddDayModal();
+        if (oldKey === newDayKey) return;
+
         addLog(`修改行程天數: ${oldKey} -> ${newDayKey}`, {
           op: 'rename_day',
           table: 'trip_itinerary',
@@ -2556,12 +2625,81 @@
         currentItineraries.forEach(i => { if (i.day_title === oldKey) i.day_title = newDayKey; });
         renderItineraries(currentItineraries);
         supabaseClient.from('trip_itinerary').update({ day_title: newDayKey }).eq('day_title', oldKey).eq('trip_tag', currentTrip).then();
-      } else {
-        addLog(`新增行程天數: ${newDayKey}`);
-        const tempItem = { id: 'temp_' + Date.now(), day_title: newDayKey, time_slot: '', location: '__NEW_DAY_PLACEHOLDER__', note: '', participants: '', trip_tag: currentTrip };
-        currentItineraries.push(tempItem);
+        return;
+      }
+
+      const endVal = document.getElementById('dayEndDateInput').value || dateVal;
+      const totalDays = diffDaysIso(dateVal, endVal) + 1;
+      if (totalDays <= 0) {
+        alert('結束日期不能早於開始日期！');
+        return;
+      }
+      if (totalDays > 60) {
+        alert('單次最多可建立 60 天行程，請確認開始與結束日期年份是否正確！');
+        return;
+      }
+
+      const existingDates = new Set();
+      (currentItineraries || []).forEach(item => {
+        const m = String(item.day_title || '').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (m) {
+          existingDates.add(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`);
+        }
+      });
+
+      const newDayKeys = [];
+      for (let i = 0; i < totalDays; i++) {
+        const d = addDaysToIsoDate(dateVal, i);
+        if (!existingDates.has(d)) {
+          newDayKeys.push(title ? `${title} (${d})` : d);
+        }
+      }
+
+      if (newDayKeys.length === 0) {
+        alert('所選日期區間的行程天數都已經存在囉！');
+        return;
+      }
+
+      closeAddDayModal();
+
+      const logDesc = newDayKeys.length === 1
+        ? `新增行程天數: ${newDayKeys[0]}`
+        : `新增行程天數區間: ${dateVal} ~ ${endVal} (共 ${newDayKeys.length} 天)`;
+      addLog(logDesc);
+
+      const batchTs = Date.now();
+      const tempItems = newDayKeys.map((dk, idx) => ({
+        id: `temp_${batchTs}_${idx}`,
+        day_title: dk,
+        time_slot: '',
+        location: '__NEW_DAY_PLACEHOLDER__',
+        note: '',
+        participants: '',
+        trip_tag: currentTrip
+      }));
+      currentItineraries.push(...tempItems);
+      renderItineraries(currentItineraries);
+
+      const rowsToInsert = newDayKeys.map(dk => ({
+        day_title: dk,
+        time_slot: '',
+        location: '__NEW_DAY_PLACEHOLDER__',
+        note: '',
+        participants: '',
+        trip_tag: currentTrip
+      }));
+      const { data, error } = await supabaseClient
+        .from('trip_itinerary')
+        .insert(rowsToInsert)
+        .select();
+      if (!error && Array.isArray(data)) {
+        tempItems.forEach((tmp, idx) => {
+          if (data[idx]) {
+            const pos = currentItineraries.findIndex(item => item.id === tmp.id);
+            if (pos !== -1) currentItineraries[pos] = data[idx];
+          }
+        });
         renderItineraries(currentItineraries);
-        supabaseClient.from('trip_itinerary').insert([{ day_title: newDayKey, time_slot: '', location: '__NEW_DAY_PLACEHOLDER__', note: '', participants: '', trip_tag: currentTrip }]).then();
       }
     }
 
