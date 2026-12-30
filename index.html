@@ -1276,14 +1276,16 @@
     let realtimeSubscribed = false;
     let realtimeReconnectTimer = null;
     let peerSyncFollowupTimer = null;
+    let swRegistration = null;
 
     // PWA Service Worker 註冊與更新偵測
     function registerServiceWorker() {
       if (!('serviceWorker' in navigator)) return;
 
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
           .then((registration) => {
+            swRegistration = registration;
             if (registration.waiting) {
               waitingServiceWorker = registration.waiting;
               showPwaUpdateBanner();
@@ -2090,6 +2092,9 @@
     }
 
     async function handleAppResume() {
+      if (swRegistration) {
+        swRegistration.update().catch(() => {});
+      }
       if (!supabaseClient || !currentSession || !currentTrip) return;
       const now = Date.now();
       if (now - lastResumeSyncAt < 1500) return;
