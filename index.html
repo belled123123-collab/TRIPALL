@@ -168,7 +168,7 @@
           <img id="headerUserAvatar" src="" alt="頭像" class="hidden w-7 h-7 rounded-full object-cover border border-gray-200 shrink-0">
           <span class="text-xs text-gray-500 shrink-0">LINE：</span>
           <span id="headerUserName" class="text-xs sm:text-sm font-bold text-gray-800 truncate">使用者</span>
-          <span id="headerAdminBadge" onclick="switchTab('admin')" title="點擊前往管理員後台" class="hidden cursor-pointer text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-bold shrink-0 transition">👑 管理員</span>
+          <button id="headerAdminBadge" type="button" onclick="toggleAdminDashboard()" title="點擊開啟或關閉管理員後台" class="hidden cursor-pointer text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-bold shrink-0 transition">👑 管理員</button>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="openTripLobby()" class="text-xs bg-white hover:bg-blue-50 text-blue-600 border border-blue-200 px-2.5 py-1 rounded-lg font-bold transition">🔑 加入其他專案</button>
@@ -194,6 +194,7 @@
         <!-- 右側：功能頁籤選單 -->
         <div class="w-full md:w-auto">
           <select id="navSelect" onchange="switchTab(this.value)" class="w-full md:w-56 p-2.5 bg-gray-100 border border-gray-300 rounded-xl font-bold text-gray-700 shadow-sm focus:ring-2 focus:ring-blue-500 text-sm sm:text-base">
+            <option value="" disabled hidden>👑 管理員後台（點此切換功能）</option>
             <option value="itinerary">🗺️ 行程規劃</option>
             <option value="expense">💰 旅遊分帳</option>
             <option value="transfer">💸 提前轉帳</option>
@@ -203,7 +204,6 @@
             <option value="member">👥 成員管理</option>
             <option value="logs">📜 操作紀錄</option>
             <option value="settings">⚙️ 系統設定</option>
-            <option id="adminNavOption" value="admin" class="hidden">👑 管理員後台</option>
           </select>
         </div>
       </div>
@@ -879,7 +879,10 @@
           </h2>
           <p class="text-xs text-amber-800 mt-0.5">僅您的 LINE 帳號擁有此權限：可免密碼檢視全部旅遊專案、重設密碼，並查看所有 LINE 登入紀錄。</p>
         </div>
-        <button onclick="fetchAdminDashboard(true)" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl font-bold shadow-xs transition shrink-0">🔄 重新整理資料</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="exitAdminDashboard()" class="text-xs bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl font-bold shadow-xs transition">← 返回專案畫面</button>
+          <button onclick="fetchAdminDashboard(true)" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl font-bold shadow-xs transition">🔄 重新整理資料</button>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-3 sm:gap-4">
@@ -1038,6 +1041,8 @@
     let isSuperAdmin = false;
     let adminInspectTrip = '';
     let adminDashboardData = null;
+    let currentActiveTab = 'itinerary';
+    let lastNonAdminTab = 'itinerary';
     let isLogsUnlocked = false;
     let waitingServiceWorker = null;
     let lastResumeSyncAt = 0;
@@ -1372,12 +1377,7 @@
     }
 
     function syncSuperAdminUI() {
-      const opt = document.getElementById('adminNavOption');
       const badge = document.getElementById('headerAdminBadge');
-      if (opt) {
-        if (isSuperAdmin) opt.classList.remove('hidden');
-        else opt.classList.add('hidden');
-      }
       if (badge) {
         if (isSuperAdmin) badge.classList.remove('hidden');
         else badge.classList.add('hidden');
@@ -1537,8 +1537,9 @@
         }
 
         const unlockedTag = data.trip_tag || name;
+        await refreshTripList();
         if (!tripList.includes(unlockedTag)) {
-          tripList.unshift(unlockedTag);
+          tripList.push(unlockedTag);
         }
         document.getElementById('joinTripNameInput').value = '';
         document.getElementById('joinTripPwdInput').value = '';
@@ -1791,14 +1792,19 @@
     async function refreshTripList() {
       if (!supabaseClient || !currentSession) return [];
       try {
-        const { data, error } = await supabaseClient
-          .from('user_trip_access')
-          .select('trip_tag, last_accessed_at')
-          .eq('user_id', currentSession.user.id)
-          .order('last_accessed_at', { ascending: false });
+        const { data, error } = await supabaseClient.rpc('list_my_unlocked_trips');
 
         if (!error && Array.isArray(data)) {
-          tripList = data.map(r => r.trip_tag).filter(Boolean);
+          tripList = data.filter(Boolean);
+        } else {
+          const { data: fallbackRows, error: fbErr } = await supabaseClient
+            .from('user_trip_access')
+            .select('trip_tag')
+            .eq('user_id', currentSession.user.id)
+            .order('trip_tag', { ascending: true });
+          if (!fbErr && Array.isArray(fallbackRows)) {
+            tripList = fallbackRows.map(r => r.trip_tag).filter(Boolean);
+          }
         }
 
         const isAdminInspectingUnjoined = Boolean(
@@ -2114,7 +2120,7 @@
       } else {
         adminInspectTrip = '';
         if (!tripList.includes(tripName)) {
-          tripList.unshift(tripName);
+          tripList.push(tripName);
         }
         localStorage.setItem('currentTrip', tripName);
       }
@@ -2222,12 +2228,12 @@
         return;
       }
 
+      await refreshTripList();
       if (!tripList.includes(inputName)) {
-        tripList.unshift(inputName);
+        tripList.push(inputName);
       }
       closeNewTripModal();
       setScreenState('app');
-      initTripSelector();
       switchTrip(inputName);
       setupRealtimeSubscription();
       addLog(`建立新旅遊專案: ${inputName}`);
@@ -2433,9 +2439,27 @@
       }
     }
 
+    function toggleAdminDashboard() {
+      if (!isSuperAdmin) return;
+      if (currentActiveTab === 'admin') {
+        exitAdminDashboard();
+      } else {
+        switchTab('admin');
+      }
+    }
+
+    function exitAdminDashboard() {
+      switchTab(lastNonAdminTab || 'itinerary');
+    }
+
     function switchTab(tab) {
+      if (!tab) return;
       if (tab === 'admin' && !isSuperAdmin) {
         tab = 'itinerary';
+      }
+      currentActiveTab = tab;
+      if (tab !== 'admin') {
+        lastNonAdminTab = tab;
       }
       const sections = ['memberSection', 'itinerarySection', 'expenseSection', 'transferSection', 'settlementSection', 'fundSection', 'personalSection', 'logsSection', 'settingsSection', 'adminSection'];
       sections.forEach(s => {
@@ -2457,7 +2481,10 @@
         fetchAdminDashboard(false);
       }
 
-      document.getElementById('navSelect').value = tab;
+      const navEl = document.getElementById('navSelect');
+      if (navEl) {
+        navEl.value = (tab === 'admin') ? '' : tab;
+      }
     }
 
     // --- 最高管理員後台邏輯 ---
