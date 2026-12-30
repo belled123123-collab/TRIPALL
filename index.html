@@ -3027,7 +3027,7 @@
       if (!supabaseClient || !currentTrip) return;
       const targetTrip = currentTrip;
       const [membersRes, permRes] = await Promise.all([
-        supabaseClient.from('trip_members').select('*').eq('trip_tag', targetTrip).order('id', { ascending: true }),
+        supabaseClient.rpc('list_trip_members_with_avatars', { p_trip_tag: targetTrip }),
         supabaseClient.rpc('can_manage_trip_members', { p_trip_tag: targetTrip })
       ]);
       if (targetTrip !== currentTrip) return;
@@ -3102,14 +3102,21 @@
     }
 
     async function deleteMember(id) {
-      const target = currentMembers.find(m => m.id === id);
-      currentMembers = currentMembers.filter(m => m.id !== id);
+      if (!canManageMembers && !isSuperAdmin) {
+        alert('只有最高管理員或專案建立者可以刪除成員！');
+        return;
+      }
+      const target = currentMembers.find(m => String(m.id) === String(id));
+      currentMembers = currentMembers.filter(m => String(m.id) !== String(id));
       renderMembers(currentMembers);
       updateDropdowns(currentMembers);
       if (target) {
         addLog(`刪除成員: ${target.name}`, { table: 'trip_members', data: target });
       }
-      supabaseClient.from('trip_members').delete().eq('id', id).then();
+      const { data, error } = await supabaseClient.rpc('delete_trip_member', { p_member_id: Number(id) });
+      if (error || !data || !data.ok) {
+        fetchMembers();
+      }
     }
 
     function renderMembers(members) {
@@ -3118,16 +3125,25 @@
         container.innerHTML = `<p class="text-gray-400 py-4 text-sm">尚未新增成員，請在上方輸入夥伴名字</p>`;
         return;
       }
-      const allowRename = Boolean(canManageMembers || isSuperAdmin);
+      const allowManage = Boolean(canManageMembers || isSuperAdmin);
       container.innerHTML = members.map(m => {
-        const renameBtn = allowRename
+        const safeAvatar = normalizeSafeUrl(m.avatar_url || '');
+        const initial = escapeHtml(String(m.name || '?').trim().charAt(0) || '?');
+        const avatarHtml = safeAvatar
+          ? `<img src="${escapeHtml(safeAvatar)}" alt="頭像" class="w-6 h-6 rounded-full object-cover border border-indigo-200 shrink-0">`
+          : `<span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 flex items-center justify-center text-[11px] font-bold shrink-0">${initial}</span>`;
+        const renameBtn = allowManage
           ? `<button data-id="${m.id}" data-name="${escapeHtml(m.name)}" onclick="renameMemberPrompt(this.dataset.id, this.dataset.name)" title="修改成員名字" class="text-xs text-blue-500 hover:text-blue-700 px-1 transition">✏️</button>`
           : '';
+        const deleteBtn = allowManage
+          ? `<button onclick="deleteMember('${m.id}')" title="刪除成員" class="text-red-400 hover:text-red-600 font-bold px-1">&times;</button>`
+          : '';
         return `
-          <span class="inline-flex items-center gap-1.5 bg-white border border-indigo-200 text-indigo-700 px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm">
+          <span class="inline-flex items-center gap-1.5 bg-white border border-indigo-200 text-indigo-700 px-3 py-1.5 rounded-xl text-sm font-medium shadow-sm">
+            ${avatarHtml}
             <span>${escapeHtml(m.name)}</span>
             ${renameBtn}
-            <button onclick="deleteMember('${m.id}')" class="text-red-400 hover:text-red-600 font-bold px-1">&times;</button>
+            ${deleteBtn}
           </span>
         `;
       }).join('');
