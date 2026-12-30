@@ -263,9 +263,12 @@
               💡 選擇開始與結束日期，可一次自動建立整段旅遊天數
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeAddDayModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
-            <button onclick="saveTripDay()" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-blue-700">儲存天數</button>
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button id="deleteDayModalBtn" type="button" onclick="deleteEditingDayFromModal()" class="hidden bg-red-50 text-red-600 border border-red-200 px-3.5 py-2 rounded-lg text-xs font-medium hover:bg-red-100">🗑️ 刪除天數</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button onclick="closeAddDayModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+              <button onclick="saveTripDay()" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-blue-700">儲存天數</button>
+            </div>
           </div>
         </div>
       </div>
@@ -316,9 +319,12 @@
               <div id="activityPhotoPreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeAddActivityModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
-            <button onclick="saveActivity()" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-blue-700">儲存景點</button>
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button id="deleteActivityModalBtn" type="button" onclick="deleteEditingActivityFromModal()" class="hidden bg-red-50 text-red-600 border border-red-200 px-3.5 py-2 rounded-lg text-xs font-medium hover:bg-red-100">🗑️ 刪除行程</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button onclick="closeAddActivityModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+              <button onclick="saveActivity()" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-blue-700">儲存景點</button>
+            </div>
           </div>
         </div>
       </div>
@@ -377,9 +383,12 @@
               <div id="stayPhotoPreview" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeStayModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
-            <button onclick="saveStay()" class="bg-amber-500 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-amber-600">儲存住宿</button>
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button id="deleteStayModalBtn" type="button" onclick="deleteEditingStayFromModal()" class="hidden bg-red-50 text-red-600 border border-red-200 px-3.5 py-2 rounded-lg text-xs font-medium hover:bg-red-100">🗑️ 刪除住宿</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button onclick="closeStayModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-medium hover:bg-gray-300">取消</button>
+              <button onclick="saveStay()" class="bg-amber-500 text-white px-5 py-2 rounded-lg text-xs font-medium hover:bg-amber-600">儲存住宿</button>
+            </div>
           </div>
         </div>
       </div>
@@ -3360,8 +3369,21 @@
         updateDayRangePreview();
       }
 
+      const delDayBtn = document.getElementById('deleteDayModalBtn');
+      if (delDayBtn) {
+        if (isEditingSingle) delDayBtn.classList.remove('hidden');
+        else delDayBtn.classList.add('hidden');
+      }
+
       document.getElementById('dayModalTitle').textContent = isEditingSingle ? '✏️ 編輯行程天數' : '📅 新增行程天數';
       document.getElementById('addDayModal').classList.remove('hidden');
+    }
+
+    function deleteEditingDayFromModal() {
+      const oldKey = document.getElementById('editingOldDayKey').value;
+      if (!oldKey) return;
+      closeAddDayModal();
+      deleteDayGroup(oldKey);
     }
 
     function closeAddDayModal() {
@@ -3511,7 +3533,19 @@
         document.querySelectorAll('input[name="activityMember"]').forEach(cb => cb.checked = true);
         document.getElementById('activityModalTitle').textContent = `📍 新增活動景點 (${dayKey})`;
       }
+      const delActBtn = document.getElementById('deleteActivityModalBtn');
+      if (delActBtn) {
+        if (activityOrJson) delActBtn.classList.remove('hidden');
+        else delActBtn.classList.add('hidden');
+      }
       document.getElementById('addActivityModal').classList.remove('hidden');
+    }
+
+    function deleteEditingActivityFromModal() {
+      const actId = document.getElementById('editingActivityId').value;
+      if (!actId) return;
+      closeAddActivityModal();
+      deleteItinerary(actId);
     }
 
     function closeAddActivityModal() {
@@ -3741,8 +3775,20 @@
         document.querySelectorAll('input[name="stayMember"]').forEach(cb => cb.checked = true);
         document.getElementById('stayModalTitle').textContent = '🏨 新增住宿區間';
       }
+      const delStayBtn = document.getElementById('deleteStayModalBtn');
+      if (delStayBtn) {
+        if (stayObj) delStayBtn.classList.remove('hidden');
+        else delStayBtn.classList.add('hidden');
+      }
       updateStayNightsPreview();
       document.getElementById('addStayModal').classList.remove('hidden');
+    }
+
+    function deleteEditingStayFromModal() {
+      const stayId = document.getElementById('editingStayId').value;
+      if (!stayId) return;
+      closeStayModal();
+      deleteStay(stayId);
     }
 
     function openEditStayModal(stayId) {
@@ -3919,8 +3965,7 @@
             ${renderCardPhotosHtml(stay.photos)}
           </div>
           <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
-            <button onclick="openEditStayModal('${stay.id}')" class="text-amber-800 hover:text-amber-950 py-1 px-2 rounded text-xs border border-amber-300 bg-white">編輯</button>
-            <button onclick="deleteStay('${stay.id}')" class="text-red-500 hover:text-red-700 py-1 px-2 rounded text-xs border border-red-200 bg-white">刪除</button>
+            <button onclick="openEditStayModal('${stay.id}')" class="text-amber-800 hover:text-amber-950 py-1 px-2.5 rounded text-xs border border-amber-300 bg-white">編輯</button>
           </div>
         </div>
       `;
@@ -4062,8 +4107,7 @@
                 ${renderCardPhotosHtml(item.photos)}
               </div>
               <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
-                <button onclick="openEditActivityModal('${item.id}')" class="text-blue-500 hover:text-blue-700 py-1 px-2 rounded text-xs border border-blue-100 bg-blue-50/50">編輯</button>
-                <button onclick="deleteItinerary('${item.id}')" class="text-red-400 hover:text-red-600 py-1 px-2 rounded text-xs border border-red-100 bg-red-50/50">刪除</button>
+                <button onclick="openEditActivityModal('${item.id}')" class="text-blue-500 hover:text-blue-700 py-1 px-2.5 rounded text-xs border border-blue-100 bg-blue-50/50">編輯</button>
               </div>
             </div>
           `;
@@ -4113,9 +4157,8 @@
               </div>
               
               <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto justify-end shrink-0">
-                <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); openAddActivityModal(this.dataset.day);" class="text-xs bg-white border border-blue-300 text-blue-600 px-2 py-1 rounded-lg font-medium hover:bg-blue-50">＋ 景點</button>
+                <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); openAddActivityModal(this.dataset.day);" class="text-xs bg-white border border-blue-300 text-blue-600 px-2 py-1 rounded-lg font-medium hover:bg-blue-50">＋ 行程</button>
                 <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); openAddDayModal(this.dataset.day);" class="text-xs text-gray-500 hover:text-gray-700 px-1.5 py-1">編輯</button>
-                <button data-day="${escapeHtml(day)}" onclick="event.stopPropagation(); deleteDayGroup(this.dataset.day);" class="text-xs text-red-400 hover:text-red-600 px-1.5 py-1">刪除</button>
                 <span class="text-gray-400 transform transition-transform duration-200 text-xs ${isCollapsed ? '' : 'rotate-180'}">▼</span>
               </div>
             </div>
