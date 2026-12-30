@@ -1036,6 +1036,7 @@
     let currentTrip = '';
     let currentSession = null;
     let isSuperAdmin = false;
+    let adminInspectTrip = '';
     let adminDashboardData = null;
     let isLogsUnlocked = false;
     let waitingServiceWorker = null;
@@ -1362,6 +1363,7 @@
       }
       currentSession = null;
       isSuperAdmin = false;
+      adminInspectTrip = '';
       adminDashboardData = null;
       syncSuperAdminUI();
       tripList = [];
@@ -1372,7 +1374,6 @@
     function syncSuperAdminUI() {
       const opt = document.getElementById('adminNavOption');
       const badge = document.getElementById('headerAdminBadge');
-      const lobbyHeading = document.getElementById('unlockedTripsHeading');
       if (opt) {
         if (isSuperAdmin) opt.classList.remove('hidden');
         else opt.classList.add('hidden');
@@ -1381,15 +1382,15 @@
         if (isSuperAdmin) badge.classList.remove('hidden');
         else badge.classList.add('hidden');
       }
-      if (lobbyHeading) {
-        lobbyHeading.textContent = isSuperAdmin
-          ? '👑 系統全部旅遊專案（管理員免密碼直接進入）'
-          : '📂 我已解鎖的旅遊專案（點擊直接進入）';
-      }
     }
 
     function hasActiveUnlockedTrip() {
-      return Boolean(currentTrip && tripList.includes(currentTrip));
+      return Boolean(
+        currentTrip && (
+          tripList.includes(currentTrip) ||
+          (isSuperAdmin && adminInspectTrip && currentTrip === adminInspectTrip)
+        )
+      );
     }
 
     function syncTripLobbyModeUI() {
@@ -1456,9 +1457,6 @@
         const currentBadge = isCurrent
           ? `<span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold ml-1.5 shrink-0">目前專案</span>`
           : '';
-        const forgetBtnHtml = isSuperAdmin
-          ? ''
-          : `<button data-trip="${escapeHtml(tag)}" onclick="forgetUnlockedTrip(this.dataset.trip)" title="從我的已解鎖清單移除（不會刪除雲端專案資料）" class="text-xs text-gray-400 hover:text-red-500 px-1.5 py-1 transition">移除記憶</button>`;
         return `
           <div class="flex items-center justify-between ${isCurrent ? 'bg-blue-50/60 border-blue-200' : 'bg-gray-50 border-gray-200'} border rounded-xl px-3.5 py-2.5 gap-2">
             <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-left font-bold text-sm text-blue-700 hover:underline truncate flex-1 flex items-center min-w-0">
@@ -1466,7 +1464,7 @@
             </button>
             <div class="flex items-center gap-1.5 shrink-0">
               <button data-trip="${escapeHtml(tag)}" onclick="enterUnlockedTrip(this.dataset.trip)" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg font-medium transition">${isCurrent ? '返回' : '進入'}</button>
-              ${forgetBtnHtml}
+              <button data-trip="${escapeHtml(tag)}" onclick="forgetUnlockedTrip(this.dataset.trip)" title="從我的已解鎖清單移除（不會刪除雲端專案資料）" class="text-xs text-gray-400 hover:text-red-500 px-1.5 py-1 transition">移除記憶</button>
             </div>
           </div>
         `;
@@ -1793,30 +1791,31 @@
     async function refreshTripList() {
       if (!supabaseClient || !currentSession) return [];
       try {
-        if (isSuperAdmin) {
-          const { data: allTags, error: adminErr } = await supabaseClient.rpc('admin_list_all_trip_tags');
-          if (!adminErr && Array.isArray(allTags)) {
-            tripList = allTags.filter(Boolean);
-          }
-        } else {
-          const { data, error } = await supabaseClient
-            .from('user_trip_access')
-            .select('trip_tag, last_accessed_at')
-            .eq('user_id', currentSession.user.id)
-            .order('last_accessed_at', { ascending: false });
+        const { data, error } = await supabaseClient
+          .from('user_trip_access')
+          .select('trip_tag, last_accessed_at')
+          .eq('user_id', currentSession.user.id)
+          .order('last_accessed_at', { ascending: false });
 
-          if (!error && Array.isArray(data)) {
-            tripList = data.map(r => r.trip_tag).filter(Boolean);
-          }
+        if (!error && Array.isArray(data)) {
+          tripList = data.map(r => r.trip_tag).filter(Boolean);
         }
 
-        if (tripList.length > 0) {
+        const isAdminInspectingUnjoined = Boolean(
+          isSuperAdmin && adminInspectTrip && currentTrip === adminInspectTrip && !tripList.includes(adminInspectTrip)
+        );
+
+        if (isAdminInspectingUnjoined) {
+          initTripSelector();
+        } else if (tripList.length > 0) {
+          adminInspectTrip = '';
           if (!currentTrip || !tripList.includes(currentTrip)) {
             currentTrip = tripList[0];
             localStorage.setItem('currentTrip', currentTrip);
           }
           initTripSelector();
         } else {
+          adminInspectTrip = '';
           currentTrip = '';
         }
         return tripList;
@@ -1980,6 +1979,7 @@
           }
           currentSession = null;
           isSuperAdmin = false;
+          adminInspectTrip = '';
           adminDashboardData = null;
           syncSuperAdminUI();
           tripList = [];
@@ -2087,9 +2087,18 @@
     function initTripSelector() {
       const selector = document.getElementById('tripSelector');
       if (!selector) return;
-      selector.innerHTML = tripList.map(t => `
-        <option value="${escapeHtml(t)}"${t === currentTrip ? ' selected' : ''}>${escapeHtml(t)}</option>
-      `).join('');
+      const optionsHtml = [];
+      if (isSuperAdmin && adminInspectTrip && currentTrip === adminInspectTrip && !tripList.includes(adminInspectTrip)) {
+        optionsHtml.push(
+          `<option value="${escapeHtml(adminInspectTrip)}" selected>👑 ${escapeHtml(adminInspectTrip)} (管理員檢視)</option>`
+        );
+      }
+      tripList.forEach(t => {
+        optionsHtml.push(
+          `<option value="${escapeHtml(t)}"${t === currentTrip ? ' selected' : ''}>${escapeHtml(t)}</option>`
+        );
+      });
+      selector.innerHTML = optionsHtml.join('');
       if (currentTrip) {
         selector.value = currentTrip;
         document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
@@ -2097,13 +2106,19 @@
       }
     }
 
-    function switchTrip(tripName) {
+    function switchTrip(tripName, opts = {}) {
       if (!tripName) return;
-      if (!tripList.includes(tripName)) {
-        tripList.unshift(tripName);
+      const isInspectUnjoined = Boolean(opts.isAdminInspect && isSuperAdmin && !tripList.includes(tripName));
+      if (isInspectUnjoined) {
+        adminInspectTrip = tripName;
+      } else {
+        adminInspectTrip = '';
+        if (!tripList.includes(tripName)) {
+          tripList.unshift(tripName);
+        }
+        localStorage.setItem('currentTrip', tripName);
       }
       currentTrip = tripName;
-      localStorage.setItem('currentTrip', currentTrip);
       initTripSelector();
       
       currentMembers = [];
@@ -2263,8 +2278,13 @@
       }
 
       tripList = tripList.map(t => t === oldName ? newName : t);
+      if (adminInspectTrip === oldName) {
+        adminInspectTrip = newName;
+      }
       currentTrip = newName;
-      localStorage.setItem('currentTrip', currentTrip);
+      if (tripList.includes(newName)) {
+        localStorage.setItem('currentTrip', currentTrip);
+      }
       document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
 
       addLog(`將專案重新命名為: ${newName}`, { op: 'rename_trip', old_name: oldName, new_name: newName });
@@ -2313,6 +2333,9 @@
 
       closeDeleteTripPasswordModal();
       notifyPeerSync('delete_trip', { trip_tag: targetTrip });
+      if (adminInspectTrip === targetTrip) {
+        adminInspectTrip = '';
+      }
       tripList = tripList.filter(t => t !== targetTrip);
 
       if (tripList.length === 0) {
@@ -2567,12 +2590,11 @@
 
     function adminJumpToTrip(tripName) {
       if (!tripName) return;
-      if (!tripList.includes(tripName)) {
-        tripList.unshift(tripName);
-      }
+      const isUnjoined = !tripList.includes(tripName);
       if (currentTrip !== tripName) {
-        switchTrip(tripName);
+        switchTrip(tripName, { isAdminInspect: isUnjoined });
       } else {
+        if (isUnjoined) adminInspectTrip = tripName;
         initTripSelector();
       }
       if (adminDashboardData) {
