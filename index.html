@@ -1478,10 +1478,11 @@
       const appEl = document.getElementById('mainAppContainer');
       const alreadyViewingSame = (tripName === currentTrip && appEl && !appEl.classList.contains('hidden'));
       setScreenState('app');
-      initTripSelector();
       if (!alreadyViewingSame) {
         switchTrip(tripName);
         setupRealtimeSubscription();
+      } else {
+        initTripSelector();
       }
     }
 
@@ -1552,13 +1553,14 @@
     // 雲端操作紀錄管理
     async function fetchLogs() {
       if (!supabaseClient || !currentSession || !currentTrip) return;
+      const targetTrip = currentTrip;
       const { data, error } = await supabaseClient
         .from('trip_logs')
         .select('*')
-        .eq('trip_tag', currentTrip)
+        .eq('trip_tag', targetTrip)
         .order('id', { ascending: false });
       
-      if (!error) {
+      if (!error && targetTrip === currentTrip) {
         currentLogs = data || [];
         if (isLogsUnlocked) renderLogs();
       }
@@ -2089,6 +2091,7 @@
         <option value="${escapeHtml(t)}"${t === currentTrip ? ' selected' : ''}>${escapeHtml(t)}</option>
       `).join('');
       if (currentTrip) {
+        selector.value = currentTrip;
         document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
         document.getElementById('tripNameInput').value = currentTrip;
       }
@@ -2096,10 +2099,12 @@
 
     function switchTrip(tripName) {
       if (!tripName) return;
+      if (!tripList.includes(tripName)) {
+        tripList.unshift(tripName);
+      }
       currentTrip = tripName;
       localStorage.setItem('currentTrip', currentTrip);
-      document.getElementById('pageTitle').textContent = `✈️ ${currentTrip}`;
-      document.getElementById('tripNameInput').value = currentTrip;
+      initTripSelector();
       
       currentMembers = [];
       currentExpenses = [];
@@ -2114,10 +2119,19 @@
       renderDraftPhotos('newExpense');
       renderDraftPhotos('stay');
 
+      renderMembers([]);
+      updateDropdowns([]);
+      renderItineraries([]);
+      renderExpenses([]);
+      renderTransfers([]);
+      renderFunds([]);
+      calculateSettlement([], [], []);
+
       if (isSuperAdmin) {
         isLogsUnlocked = true;
         document.getElementById('logsLockScreen').classList.add('hidden');
         document.getElementById('logsContentScreen').classList.remove('hidden');
+        renderLogs();
       } else {
         isLogsUnlocked = false;
         document.getElementById('logsLockScreen').classList.remove('hidden');
@@ -2556,9 +2570,13 @@
       if (!tripList.includes(tripName)) {
         tripList.unshift(tripName);
       }
-      initTripSelector();
       if (currentTrip !== tripName) {
         switchTrip(tripName);
+      } else {
+        initTripSelector();
+      }
+      if (adminDashboardData) {
+        renderAdminDashboard(adminDashboardData);
       }
       switchTab('itinerary');
       scrollToTop();
@@ -2614,9 +2632,10 @@
 
     // --- 成員管理邏輯 ---
     async function fetchMembers() {
-      if (!supabaseClient) return;
-      const { data, error } = await supabaseClient.from('trip_members').select('*').eq('trip_tag', currentTrip).order('id', { ascending: true });
-      if (!error) {
+      if (!supabaseClient || !currentTrip) return;
+      const targetTrip = currentTrip;
+      const { data, error } = await supabaseClient.from('trip_members').select('*').eq('trip_tag', targetTrip).order('id', { ascending: true });
+      if (!error && targetTrip === currentTrip) {
         currentMembers = data || [];
         renderMembers(currentMembers);
         updateDropdowns(currentMembers);
@@ -3714,9 +3733,10 @@
 
     // --- 旅遊分帳邏輯 ---
     async function fetchExpenses() {
-      if (!supabaseClient) return;
-      const { data, error } = await supabaseClient.from('trip_expenses').select('*').eq('trip_tag', currentTrip).order('id', { ascending: true });
-      if (!error) {
+      if (!supabaseClient || !currentTrip) return;
+      const targetTrip = currentTrip;
+      const { data, error } = await supabaseClient.from('trip_expenses').select('*').eq('trip_tag', targetTrip).order('id', { ascending: true });
+      if (!error && targetTrip === currentTrip) {
         currentExpenses = data || [];
         renderExpenses(currentExpenses);
         calculateSettlement(currentExpenses, currentTransfers, currentMembers);
@@ -3957,9 +3977,10 @@
 
     // --- 提前轉帳邏輯 ---
     async function fetchTransfers() {
-      if (!supabaseClient) return;
-      const { data, error } = await supabaseClient.from('trip_transfers').select('*').eq('trip_tag', currentTrip).order('id', { ascending: true });
-      if (!error) {
+      if (!supabaseClient || !currentTrip) return;
+      const targetTrip = currentTrip;
+      const { data, error } = await supabaseClient.from('trip_transfers').select('*').eq('trip_tag', targetTrip).order('id', { ascending: true });
+      if (!error && targetTrip === currentTrip) {
         currentTransfers = data || [];
         renderTransfers(currentTransfers);
         calculateSettlement(currentExpenses, currentTransfers, currentMembers);
@@ -4226,9 +4247,10 @@
 
     // --- 公費管理邏輯 ---
     async function fetchFunds() {
-      if (!supabaseClient) return;
-      const { data, error } = await supabaseClient.from('trip_funds').select('*').eq('trip_tag', currentTrip).order('id', { ascending: true });
-      if (!error) {
+      if (!supabaseClient || !currentTrip) return;
+      const targetTrip = currentTrip;
+      const { data, error } = await supabaseClient.from('trip_funds').select('*').eq('trip_tag', targetTrip).order('id', { ascending: true });
+      if (!error && targetTrip === currentTrip) {
         currentFunds = data || [];
         renderFunds(currentFunds);
       }
